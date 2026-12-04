@@ -1,0 +1,7 @@
+# Browser interaction test contract
+
+The same production HTML renderer is imported by the extension and browser harness. A loopback HTTP server serves the original scripts, example HTML, source revision and deterministic theme variables. The browser uses a test-only acquireVsCodeApi shim; requests are handled in Node using actual patch engines and an in-memory source buffer. Save updates the served buffer and signals the webview. The test does not mock DOM, pointer events or patch computations. It does mock file picker, native confirmation, workspace write/save, and host origin. No claim of complete VS Code webview E2E follows.
+
+Run npm install, npx playwright install chromium, npm run test:browser. On CI, Chromium dependencies are installed and five scenarios are mandatory in addition to the existing VSIX host smoke test. Four screenshots are saved from real Chromium frames in dist/screenshots and attached to the release as browser-screenshots.zip. Failure traces and screenshots are retained as Actions artifacts when available. No conceptual images are substituted for test captures.
+
+Coverage: real Preview interaction and Inspect snapshot, mobile width, style preview/reset and actual source patch/save, directional nudge and pointer drag, sibling reorder and component insertion against real patch engines, no-probe fallback. A loopback same-origin test cannot establish production cross-origin or VS Code-specific CSP behavior; add direct workbench E2E and cross-platform tests later.

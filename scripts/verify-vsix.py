@@ -10,7 +10,7 @@ with zipfile.ZipFile(archive) as z:
     names = set(z.namelist())
     required = {
         "[Content_Types].xml", "extension.vsixmanifest",
-        "extension/package.json", "extension/src/extension.js",
+        "extension/package.json", "extension/src/extension.js", "extension/src/webview-html.js",
         "extension/src/source-controller.js", "extension/src/source-graph.js",
         "extension/src/patch-engine.js", "extension/src/style-engine.js",
         "extension/src/reorder-engine.js", "extension/src/component-atlas.js",

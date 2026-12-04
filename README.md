@@ -10,11 +10,11 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.9.0. Distribution pipeline for a verified VSIX, checksum and packaged extension-host smoke test; existing HTML editing features remain development-grade.
+> Development preview — v0.10.0. Distribution pipeline for a verified VSIX, checksum and packaged extension-host smoke test; existing HTML editing features remain development-grade.
 
 ## Install a development release
 
-Open [GitHub Releases](https://github.com/ZJY-HSBL/Renderfacet/releases) and choose a version with a VSIX asset. Download the VSIX and SHA256SUMS.txt, verify its SHA-256 (e.g. `sha256sum -c SHA256SUMS.txt` on Linux), then in VS Code run **Extensions: Install from VSIX...** or `code --install-extension renderfacet-0.9.0.vsix` (substitute the downloaded filename). Earlier releases are source-only. A release candidate appears only after CI succeeds. This is not a Marketplace listing.
+Open [GitHub Releases](https://github.com/ZJY-HSBL/Renderfacet/releases) and choose a version with a VSIX asset. Download the VSIX and SHA256SUMS.txt, verify its SHA-256 (e.g. `sha256sum -c SHA256SUMS.txt` on Linux), then in VS Code run **Extensions: Install from VSIX...** or `code --install-extension renderfacet-0.10.0.vsix` (substitute the downloaded filename). Earlier releases are source-only. A release candidate appears only after CI succeeds. This is not a Marketplace listing.
 
 ## Run from source
 
@@ -86,6 +86,10 @@ In the demo, enter Inspect mode, bind `examples/index.html`, and select the blan
 ## Releases
 
 [GitHub Releases](https://github.com/ZJY-HSBL/Renderfacet/releases) is the primary version distribution and milestone history. Completed development versions use immutable `v0.x.y` tags and prereleases. The release workflow runs syntax checks, Node tests, archive checks and a packaged extension-host smoke test before publishing source archives, release notes, VSIX and SHA-256 checksum. Full browser interaction and cross-platform compatibility are not certified. See [release policy](docs/releases.md).
+
+## Browser interaction verification
+
+Run `npx playwright install chromium` and `npm run test:browser`. The Chromium harness loads the exact extension webview HTML, real scripts and demo page using a loopback server. It simulates the native host confirmation/save boundary but executes the actual source patch engines. Coverage includes selection, viewport presets, temporary style edits, source patch/reload, pointer drag, sibling reorder, component insertion and preview-only fallback. Passing release runs attach four real browser screenshots in `browser-screenshots.zip` on [Releases](https://github.com/ZJY-HSBL/Renderfacet/releases). These show the browser test fixture, not VS Code's native workbench. Full in-host webview interaction remains unverified. See [browser tests](docs/browser-tests.md).
 
 ## Development history
 

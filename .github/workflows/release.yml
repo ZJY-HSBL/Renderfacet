@@ -8,6 +8,8 @@ on:
       - .github/workflows/release.yml
       - scripts/**
       - host-tests/**
+      - browser-tests/**
+      - playwright.config.cjs
   workflow_dispatch:
 
 permissions:
@@ -51,6 +53,26 @@ jobs:
         env:
           RENDERFACET_EXTENSION_PATH: ${{ runner.temp }}/renderfacet-unpacked/extension
         run: xvfb-run -a npm run test:host
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser interaction tests
+        run: npm run test:browser
+      - name: Collect real browser screenshots
+        run: |
+          test -s dist/screenshots/01-runtime-lens.png
+          test -s dist/screenshots/02-style-preview.png
+          test -s dist/screenshots/03-layout-gesture.png
+          test -s dist/screenshots/04-component-atlas.png
+          (cd dist/screenshots && zip -q ../browser-screenshots.zip *.png)
+      - name: Retain browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-diagnostics
+          path: |
+            test-results/
+            dist/screenshots/
+          if-no-files-found: ignore
       - name: Retain verified distribution
         uses: actions/upload-artifact@v4
         with:
@@ -58,6 +80,7 @@ jobs:
           path: |
             dist/*.vsix
             dist/SHA256SUMS.txt
+            dist/browser-screenshots.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -96,5 +119,5 @@ jobs:
           fi
           (cd dist && sha256sum -c SHA256SUMS.txt)
           node scripts/release-notes.js --notes > "$RUNNER_TEMP/renderfacet-release.md"
-          gh release create "$tag" "dist/renderfacet-$VERSION.vsix" "dist/SHA256SUMS.txt" --target "$TARGET_SHA" --title "Renderfacet $tag" --prerelease --notes-file "$RUNNER_TEMP/renderfacet-release.md"
+          gh release create "$tag" "dist/renderfacet-$VERSION.vsix" "dist/SHA256SUMS.txt" "dist/browser-screenshots.zip" --target "$TARGET_SHA" --title "Renderfacet $tag" --prerelease --notes-file "$RUNNER_TEMP/renderfacet-release.md"
           gh release view "$tag" --json tagName,isPrerelease,assets,url

@@ -102,3 +102,12 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification: changed JS/CJS syntax parsed before commit; complete CI, package and real host test pending at commit time.
 - Limits: full webview/browser interaction, cross-platform matrix, screenshots, lockfile and React/Vite integration remain pending. Smoke is not complete E2E.
 - Next: verify packaging and release, fix failures if any, build automated browser interaction tests and framework instrumentation.
+
+## 2026-12-05 — 014 | v0.10.0 | Browser interaction quality gate
+- Prior release verification: v0.9.0 CI [47360174067](https://github.com/ZJY-HSBL/Renderfacet/actions/runs/47360174067) passed Node, archive and real VS Code 1.90.2 host smoke checks, and published [v0.9.0](https://github.com/ZJY-HSBL/Renderfacet/releases/tag/v0.9.0) with 294030-byte VSIX and SHA256SUMS.txt.
+- Goal: verify real runtime interaction rather than relying solely on unit tests and panel lifecycle.
+- Work: shared production webview HTML renderer, Playwright Chromium fixture, simulated host boundary using real patch engines, five browser scenarios, four actual browser screenshots, failure diagnostics, mandatory CI gate and release screenshot archive.
+- Decision: loopback same-origin fixture with explicit test-only host shim; no claim of native VS Code webview end-to-end coverage. Preserve original logo and existing source editing behavior.
+- Verification: changed JS/CJS parsed before commit; browser and full release CI pending at commit time.
+- Limits: native host confirmations/WorkspaceEdit and production cross-origin interaction are not exercised in browser harness. Screenshot captures require a passing run; cross-platform and lockfile remain pending.
+- Next: verify CI and address failures; then Vite opt-in automatic runtime instrumentation and source mapping.

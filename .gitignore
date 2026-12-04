@@ -4,3 +4,5 @@ node_modules/
 coverage/
 dist/
 .vscode-test/
+playwright-report/
+test-results/

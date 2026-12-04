@@ -11,3 +11,7 @@ dist/**
 AGENTS.md
 DEVELOPMENT_LOG.md
 *.vsix
+browser-tests/**
+playwright.config.cjs
+playwright-report/**
+test-results/**
