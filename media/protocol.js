@@ -18,14 +18,19 @@
     return !!m && typeof m === 'object' && m.channel === 'renderfacet' && m.version === VERSION &&
       validToken(token) && m.token === token && types.includes(m.type);
   }
+  function validAnchor(a) {
+    return !!a && typeof a === 'object' && typeof a.id === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(a.id) &&
+      typeof a.tag === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(a.tag) &&
+      typeof a.revision === 'string' && /^[a-f0-9]{64}$/.test(a.revision);
+  }
   function validSnapshot(s) {
     return !!s && typeof s === 'object' && typeof s.tag === 'string' && s.tag.length <= 128 &&
       typeof s.selector === 'string' && s.selector.length <= 1024 &&
       Array.isArray(s.ancestors) && s.ancestors.length <= 24 &&
       s.ancestors.every(v=>typeof v === 'string' && v.length <= 256) &&
       !!s.rect && ['x','y','width','height'].every(k=>Number.isFinite(s.rect[k])) &&
-      s.rect.width >= 0 && s.rect.height >= 0 && !!s.styles &&
+      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && !!s.styles &&
       STYLE_KEYS.every(k=>typeof s.styles[k] === 'string' && s.styles[k].length <= 4096);
   }
-  return Object.freeze({VERSION,STYLE_KEYS,validToken,isEditorOrigin,envelope,matches,validSnapshot});
+  return Object.freeze({VERSION,STYLE_KEYS,validToken,isEditorOrigin,envelope,matches,validAnchor,validSnapshot});
 });

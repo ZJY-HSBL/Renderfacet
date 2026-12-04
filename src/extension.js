@@ -3,6 +3,7 @@
 const vscode = require('vscode');
 const crypto = require('node:crypto');
 const { normalizePreviewUrl } = require('./preview');
+const { createSourceController } = require('./source-controller');
 let panel;
 
 function activate(context) {
@@ -18,15 +19,17 @@ function activate(context) {
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] }
     );
     panel = view;
+    const source = createSourceController(view);
     const nonce = crypto.randomBytes(24).toString('hex');
     const script = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.js'));
     const css = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.css'));
     const logo = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'logo.svg'));
     const protocol = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'protocol.js'));
     view.webview.html = html(view.webview.cspSource, nonce, script, css, logo, protocol);
-    view.onDidDispose(() => { if (panel === view) panel = undefined; }, null, context.subscriptions);
+    view.onDidDispose(() => { source.dispose(); if (panel === view) panel = undefined; }, null, context.subscriptions);
     view.webview.onDidReceiveMessage(async msg => {
       if (!msg || typeof msg !== 'object') return;
+      if (await source.handle(msg)) return;
       if (msg.type === 'ready') {
         await view.webview.postMessage({ type: 'default', url: vscode.workspace.getConfiguration('renderfacet').get('previewUrl') });
       } else if (msg.type === 'navigate') {
@@ -51,9 +54,10 @@ function html(source, nonce, script, css, logo, protocol) {
 <header><span class="wordmark"><img src="${logo}" alt="" width="24" height="24"> renderfacet</span><span class="tag">LIVE PREVIEW</span></header>
 <form id="navigation"><label class="sr" for="url">Local development URL</label><input id="url" type="url" required spellcheck="false" placeholder="http://localhost:5173"><button type="submit">Open</button><button type="button" id="reload" title="Reload preview">↻</button></form>
 <nav aria-label="Viewport"><button data-device="fluid" aria-pressed="true">Fluid</button><button data-device="tablet" aria-pressed="false">Tablet</button><button data-device="phone" aria-pressed="false">Phone</button><span id="dimensions"></span></nav>
-<div class="modebar" aria-label="Interaction mode"><button id="preview-mode" aria-pressed="true">Preview</button><button id="inspect" aria-pressed="false" disabled>Inspect</button><button id="clear" disabled>Clear</button><span id="connection">Preview only</span></div>
+<div class="modebar" aria-label="Interaction mode"><button id="preview-mode" aria-pressed="true">Preview</button><button id="inspect" aria-pressed="false" disabled>Inspect</button><button id="clear" disabled>Clear</button><button id="bind-source">Bind source</button><span id="connection">Preview only</span></div>
+<div id="source-binding" aria-live="polite">No HTML source bound</div>
 <main id="stage"><div id="empty">Open a running local development server.<br>Use the VS Code terminal to start your project.</div><iframe id="preview" title="Application preview" sandbox="allow-scripts allow-same-origin allow-forms" hidden></iframe></main>
-<section id="selection" hidden aria-label="Element inspector"><h2 id="element"></h2><p id="hierarchy"></p><p id="bounds"></p><details open><summary>Computed styles</summary><dl id="styles"></dl></details></section>
+<section id="selection" hidden aria-label="Element inspector"><h2 id="element"></h2><p id="hierarchy"></p><p id="bounds"></p><div class="source-row"><span id="source-status">No versioned source anchor</span><button id="reveal-source" disabled>Go to source</button></div><details open><summary>Computed styles</summary><dl id="styles"></dl></details></section>
 <footer id="status" role="status">Ready · start a local server to begin.</footer>
 <script nonce="${nonce}" src="${protocol}"></script><script nonce="${nonce}" src="${script}"></script></body></html>`;
 }

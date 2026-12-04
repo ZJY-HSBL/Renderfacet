@@ -12,7 +12,7 @@ The preview owns a MessageChannel, random 128-bit session token, and the expecte
 | Editor → page | clear / refresh / disconnect | Selection and lifecycle control |
 | Page → editor | cleared | Drop selected element |
 
-Snapshots contain a diagnostic selector, bounded ancestor labels, viewport-relative bounds, and a fixed set of computed styles. Selectors are not stable source identifiers. The probe never accesses cookies, storage, form values or the filesystem. Host-side selection text is rendered via textContent.
+Snapshots contain a diagnostic selector, bounded ancestor labels, viewport-relative bounds, and a fixed set of computed styles. Selectors are not stable source identifiers. Optional source anchors are separate, version-checked metadata; see [Source Graph](source-graph.md). The probe never accesses cookies, storage, form values or the filesystem. Host-side selection text is rendered via textContent.
 
 Limits: opt-in trusted development pages only; no nested-frame traversal, shadow-tree source mapping, source modifications, automatic Vite injection, or browser-host verification yet. Inspect mode suppresses common pointer events on a best-effort basis; it is not a security sandbox. The allowed parent origin and exact target origin are intentional restrictions. A disconnected or blocked frame falls back to Preview only. Untrusted applications can lie about their own DOM.
 

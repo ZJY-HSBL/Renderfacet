@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.2.0. Live preview and opt-in read-only Runtime Lens. Visual editing, source mapping and agent tools are not implemented yet.
+> Development preview — v0.3.0. Live preview, opt-in Runtime Lens, and explicit version-checked HTML source navigation. Visual editing and agent tools are not implemented yet.
 
 ## Run from source
 
@@ -19,6 +19,7 @@ Requirements: desktop VS Code 1.90 or newer, Node.js 20 or newer.
 ```sh
 git clone https://github.com/ZJY-HSBL/Renderfacet.git
 cd Renderfacet
+npm install
 npm run check
 npm test
 npm run demo
@@ -34,7 +35,7 @@ For your own project, start its development server in the terminal, then enter i
 - Loopback HTTP(S) preview with explicit navigation and reload.
 - Responsive viewport presets (390px and 768px), theme-aware controls.
 - Trusted workspace only; scripts run inside an iframe, not the extension host.
-- Dependency-free extension and sample app.
+- Small extension with parse5 for standards-based HTML parsing.
 - Opt-in runtime inspector: element hover, selection, hierarchy, bounds and computed styles.
 - Preview/Inspect modes and session-scoped MessageChannel handshake.
 
@@ -44,7 +45,13 @@ Some applications refuse framing via CSP or X-Frame-Options. Remote development,
 
 Start the bundled demo using `npm run demo`, open it in Renderfacet, and select **Inspect** when Lens reports connected. Hover or click an element to examine its bounds, ancestor path and computed styles. Switch to **Preview** to interact with the app normally.
 
-For other local projects, serve `media/protocol.js` and `runtime/lens.js` as development-only assets and load them in that order in the page, after the document element exists. Remove them from production builds. This is explicit opt-in instrumentation, not automatic framework integration. It does not read cross-origin iframe DOM directly, map source files, or edit source. The preview URL must match the instrumented page origin. See [protocol details](docs/runtime-lens.md).
+For other local projects, serve `media/protocol.js` and `runtime/lens.js` as development-only assets and load them in that order in the page, after the document element exists. Remove them from production builds. This is explicit opt-in instrumentation, not automatic framework integration. It does not read cross-origin iframe DOM directly or edit source. Uninstrumented nodes cannot be mapped. The preview URL must match the instrumented page origin. See [protocol details](docs/runtime-lens.md).
+
+## Source Graph — HTML
+
+In the bundled demo, click **Bind source** and select `examples/index.html` in the open workspace. Enter Inspect mode, select a marked element (for example the headline), then click **Go to source**. Renderfacet verifies the running document revision, the unique source marker and the HTML tag before navigating to the opening tag in the editor. Save and reload after source edits; stale mappings are refused.
+
+Custom projects need explicit markers and a development adapter that supplies the SHA-256 revision of the exact source text. See [Source Graph](docs/source-graph.md). React/TSX, CSS-rule mapping and source edits are not supported yet.
 
 ## Roadmap
 

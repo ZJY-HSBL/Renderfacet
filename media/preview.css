@@ -31,3 +31,8 @@ button:disabled { cursor:default; opacity:.45; }
 #selection summary { cursor:pointer; }
 #styles { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px 12px; margin:8px 0; }
 #styles dt { opacity:.7; } #styles dd { margin:0; overflow-wrap:anywhere; }
+
+#source-binding { padding:0 12px 8px; opacity:.75; overflow-wrap:anywhere; }
+.source-row { display:flex; align-items:center; gap:8px; }
+#source-status { flex:1; min-width:0; overflow-wrap:anywhere; }
+#reveal-source { flex:none; }

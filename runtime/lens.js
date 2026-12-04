@@ -24,6 +24,15 @@
     return ((el.localName || 'element')+(el.id?'#'+CSS.escape(el.id):'')+
       Array.from(el.classList || []).slice(0,3).map(c=>'.'+CSS.escape(c)).join('')).slice(0,256);
   }
+  function sourceAnchor(el) {
+    const id=el.getAttribute('data-renderfacet-id');
+    const revisions=document.querySelectorAll('meta[name="renderfacet-revision"]');
+    const anchor={id,tag:el.localName,revision:revisions.length===1?revisions[0].content:null};
+    if(!P.validAnchor(anchor))return null;
+    // Reject duplicated live identifiers (e.g. repeated template instances).
+    if(document.querySelectorAll('[data-renderfacet-id="'+CSS.escape(id)+'"]').length!==1)return null;
+    return anchor;
+  }
   function snapshot(el) {
     const ancestors=[], segments=[];
     let node=el;
@@ -37,7 +46,7 @@
     const r=el.getBoundingClientRect(), computed=getComputedStyle(el), styles={};
     for(const key of P.STYLE_KEYS) styles[key]=String(computed[key] || '').slice(0,4096);
     return {tag:(el.localName || 'element').slice(0,128),selector:segments.join(' > ').slice(0,1024),ancestors,
-      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles};
+      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el)};
   }
   function send(type,payload) { if(port) port.postMessage(P.envelope(type,token,payload)); }
   function schedule(update=false) {
@@ -45,7 +54,7 @@
     if(raf) return;
     raf=requestAnimationFrame(()=>{
       raf=0;
-      if(selected && !selected.isConnected) { selected=null; send('cleared'); }
+      if(selected && !selected.isConnected) { choose(null); send('cleared'); }
       paint(hoverBox,hovered===selected?null:hovered); paint(selectionBox,selected);
       if(refresh && inspecting && selected) send('selection',snapshot(selected));
       refresh=false;
@@ -96,6 +105,6 @@
       else if(m.type==='refresh')schedule(true);
       else if(m.type==='disconnect'){setMode(false);port.close();port=undefined;token=undefined;}
     };
-    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model']});
+    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model','source-anchor']});
   });
 })();

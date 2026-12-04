@@ -6,6 +6,9 @@ const devices=Array.from(document.querySelectorAll('[data-device]'));
 const saved=vscode.getState() || {};
 let device=['fluid','tablet','phone'].includes(saved.device)?saved.device:'fluid';
 let current='', port, token, timer, connected=false, inspecting=false;
+let anchor=null,boundLabel='',bindingRequest='',sourceRequest='',serial=0;
+const requestId=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
+function sourceControls(){ $('reveal-source').disabled=!anchor||!boundLabel||!!sourceRequest; }
 function selectDevice(value){
   device=value; stage.dataset.device=value;
   devices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.device===value)));
@@ -16,6 +19,7 @@ function send(type,payload){if(port && connected)port.postMessage(P.envelope(typ
 function clearSelection(){
   $('selection').hidden=true; $('element').textContent=''; $('hierarchy').textContent='';
   $('bounds').textContent=''; $('styles').replaceChildren();
+  anchor=null;sourceRequest='';$('source-status').textContent='No versioned source anchor';sourceControls();
 }
 function setControls(){
   $('inspect').disabled=!connected;
@@ -32,6 +36,12 @@ function resetBridge(){
 }
 function display(s){
   if(!P.validSnapshot(s))return;
+  const next=s.source||null;
+  if(JSON.stringify(next)!==JSON.stringify(anchor)){
+    anchor=next;sourceRequest='';
+    $('source-status').textContent=anchor?'Anchor: '+anchor.id:'No unique versioned source anchor';
+  }
+  sourceControls();
   $('selection').hidden=false;
   $('element').textContent=s.tag+' · '+s.selector;
   $('hierarchy').textContent=s.ancestors.join(' › ');
@@ -71,6 +81,16 @@ $('reload').addEventListener('click',()=>{if(current)navigate(current);});
 $('inspect').addEventListener('click',()=>send('setMode',{inspecting:true}));
 $('preview-mode').addEventListener('click',()=>send('setMode',{inspecting:false}));
 $('clear').addEventListener('click',()=>send('clear'));
+$('bind-source').addEventListener('click',()=>{
+  bindingRequest=requestId();$('bind-source').disabled=true;
+  vscode.postMessage({type:'bindSource',requestId:bindingRequest});
+});
+$('reveal-source').addEventListener('click',()=>{
+  if(!anchor||!boundLabel||sourceRequest)return;
+  sourceRequest=requestId();sourceControls();
+  $('source-status').textContent='Resolving '+anchor.id+'…';
+  vscode.postMessage({type:'revealSource',requestId:sourceRequest,anchor});
+});
 devices.forEach(b=>b.addEventListener('click',()=>selectDevice(b.dataset.device)));
 window.addEventListener('message',e=>{
   // Runtime messages use an exclusive MessagePort. Never accept child frame messages as host navigation.
@@ -86,6 +106,15 @@ window.addEventListener('message',e=>{
       status.textContent='Opening '+current;frame.src=current;
       vscode.setState({url:current,device});reportSize();
     }catch{status.textContent='Invalid preview URL.';}
+  }else if(m.type==='sourceBinding' && m.requestId===bindingRequest){
+    bindingRequest='';$('bind-source').disabled=false;
+    boundLabel=typeof m.label==='string'?m.label:'';
+    sourceRequest='';
+    $('source-binding').textContent=m.ok===false?String(m.message):boundLabel?'Source: '+boundLabel:'No HTML source bound';
+    sourceControls();
+  }else if(m.type==='sourceResult' && sourceRequest && m.requestId===sourceRequest){
+    sourceRequest='';$('source-status').textContent=m.ok?String(m.label):String(m.message);
+    sourceControls();
   }else if(m.type==='error')status.textContent=String(m.message);
 });
 frame.addEventListener('load',()=>{if(current){status.textContent='Connecting Runtime Lens…';connect();}});
