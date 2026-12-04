@@ -1,0 +1,57 @@
+'use strict';
+
+const vscode = require('vscode');
+const crypto = require('node:crypto');
+const { normalizePreviewUrl } = require('./preview');
+let panel;
+
+function activate(context) {
+  context.subscriptions.push(vscode.commands.registerCommand('renderfacet.open', () => {
+    if (!vscode.workspace.isTrusted) {
+      vscode.window.showWarningMessage('Renderfacet requires a trusted workspace.');
+      return;
+    }
+    if (panel) { panel.reveal(); return; }
+    const media = vscode.Uri.joinPath(context.extensionUri, 'media');
+    const view = vscode.window.createWebviewPanel(
+      'renderfacet.preview', 'Renderfacet', vscode.ViewColumn.Beside,
+      { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] }
+    );
+    panel = view;
+    const nonce = crypto.randomBytes(24).toString('hex');
+    const script = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.js'));
+    const css = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.css'));
+    view.webview.html = html(view.webview.cspSource, nonce, script, css);
+    view.onDidDispose(() => { if (panel === view) panel = undefined; }, null, context.subscriptions);
+    view.webview.onDidReceiveMessage(async msg => {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'ready') {
+        await view.webview.postMessage({ type: 'default', url: vscode.workspace.getConfiguration('renderfacet').get('previewUrl') });
+      } else if (msg.type === 'navigate') {
+        try {
+          const url = normalizePreviewUrl(msg.url);
+          await view.webview.postMessage({ type: 'navigate', url });
+        } catch (error) {
+          await view.webview.postMessage({ type: 'error', message: error.message });
+        }
+      }
+    }, null, context.subscriptions);
+  }));
+}
+
+function html(source, nonce, script, css) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${source}; script-src 'nonce-${nonce}'; frame-src http://localhost:* https://localhost:* http://127.0.0.1:* https://127.0.0.1:* http://[::1]:* https://[::1]:*;">
+<link rel="stylesheet" href="${css}"><title>Renderfacet</title></head>
+<body>
+<header><span class="wordmark">◈ renderfacet</span><span class="tag">LIVE PREVIEW</span></header>
+<form id="navigation"><label class="sr" for="url">Local development URL</label><input id="url" type="url" required spellcheck="false" placeholder="http://localhost:5173"><button type="submit">Open</button><button type="button" id="reload" title="Reload preview">↻</button></form>
+<nav aria-label="Viewport"><button data-device="fluid" aria-pressed="true">Fluid</button><button data-device="tablet" aria-pressed="false">Tablet</button><button data-device="phone" aria-pressed="false">Phone</button><span id="dimensions"></span></nav>
+<main id="stage"><div id="empty">Open a running local development server.<br>Use the VS Code terminal to start your project.</div><iframe id="preview" title="Application preview" sandbox="allow-scripts allow-same-origin allow-forms" hidden></iframe></main>
+<footer id="status" role="status">Ready · start a local server to begin.</footer>
+<script nonce="${nonce}" src="${script}"></script></body></html>`;
+}
+function deactivate() { if (panel) panel.dispose(); }
+module.exports = { activate, deactivate };
