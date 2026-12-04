@@ -230,6 +230,22 @@
     }
     send('reorderProposal',{anchor:sourceAnchor(selected),group,direction:payload.direction});
   }
+  function insertionGroup(el){
+    if(!el||el.namespaceURI!=='http://www.w3.org/1999/xhtml'||!P.INSERT_TAGS.includes(el.localName)||
+       el.getAttribute('data-renderfacet-insert')!=='true'||el.isContentEditable||
+       el.closest('[contenteditable],template,form,button,label,a,select,textarea,p,ul,ol,table,dl,figure'))return null;
+    const parent=sourceAnchor(el);
+    if(!parent||el.children.length>63)return null;
+    if(Array.from(el.childNodes).some(n=>n.nodeType!==Node.ELEMENT_NODE&&
+      !(n.nodeType===Node.TEXT_NODE&&/^\s*$/.test(n.nodeValue))))return null;
+    const children=[];
+    for(const child of el.children){
+      if(child.namespaceURI!=='http://www.w3.org/1999/xhtml'||/^(template|script|style|noscript|iframe|object|embed|link|meta|base)$/.test(child.localName))return null;
+      const a=sourceAnchor(child);if(!a)return null;children.push(a);
+    }
+    const group={parent,children};
+    return P.validInsertion(group)?group:null;
+  }
   function snapshot(el) {
     const ancestors=[], segments=[];
     let node=el;
@@ -243,7 +259,7 @@
     const r=el.getBoundingClientRect(), computed=getComputedStyle(el), styles={};
     for(const key of P.STYLE_KEYS) styles[key]=String(computed[key] || '').slice(0,4096);
     return {tag:(el.localName || 'element').slice(0,128),selector:segments.join(' > ').slice(0,1024),ancestors,
-      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el),editableText:sourceAnchor(el)?editableText(el):null,styleEditable:canStyle(el),inlineStyle:canStyle(el)?baseline(el):null,layoutAxes:Object.keys(gesture?.el===el?gesture.bases:layoutBases(el)),reorder:reorderGroup(el)};
+      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el),editableText:sourceAnchor(el)?editableText(el):null,styleEditable:canStyle(el),inlineStyle:canStyle(el)?baseline(el):null,layoutAxes:Object.keys(gesture?.el===el?gesture.bases:layoutBases(el)),reorder:reorderGroup(el),insertion:insertionGroup(el)};
   }
   function send(type,payload) { if(port) port.postMessage(P.envelope(type,token,payload)); }
   function schedule(update=false) {
@@ -309,6 +325,6 @@
       else if(m.type==='resetStyle'){resetStyle();send('styleResult',{ok:true,message:'Temporary preview cleared.'});}
       else if(m.type==='disconnect'){setMode(false);port.close();port=undefined;token=undefined;}
     };
-    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model','source-anchor','style-preview','layout-axes','sibling-reorder']});
+    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model','source-anchor','style-preview','layout-axes','sibling-reorder','component-insert']});
   });
 })();

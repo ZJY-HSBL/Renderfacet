@@ -47,3 +47,8 @@ button:disabled { cursor:default; opacity:.45; }
 
 .layout-tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
 .layout-tools select { color:var(--vscode-input-foreground); background:var(--vscode-input-background); border:1px solid var(--vscode-input-border,var(--vscode-panel-border)); padding:6px; border-radius:4px; font:inherit; }
+
+.atlas-catalog { display:grid; grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); gap:6px; margin:8px 0; }
+.atlas-catalog button { text-align:left; min-height:30px; overflow-wrap:anywhere; }
+.atlas-catalog button[aria-pressed=true] { outline:1px solid var(--vscode-focusBorder); }
+#atlas-description { min-height:1em; }

@@ -1,0 +1,11 @@
+# Component Atlas v0.8
+
+The shared protocol exposes ten trusted component metadata entries: heading, paragraph, button, card, container, grid, input, list, divider and badge. The runtime reports an insertion group only for an explicitly opted-in, anchored static HTML container with a bounded, uniquely anchored direct child list. The editor displays the catalog, selected component and target. The host validates exact source revision, parent, tag, complete child order, unique markers, explicit parser ranges and whitespace gaps before generating a patch.
+
+The host owns all fixed templates. Runtime messages contain only a component identifier and source anchors, never arbitrary HTML, CSS or code. Generated root and nested anchors use a deterministic collision-checked namespace. Insertion appends at the last child boundary (or opening tag for an empty container), retaining all existing source bytes and reusing nearby indentation where available. A full parse verifies the resulting group, inserted range and unique generated markers. Native confirmation, revision/realpath checks and WorkspaceEdit precede the unsaved source change. Save reloads the preview.
+
+Initial supported containers: div, section, article, main and aside. The container must opt in via data-renderfacet-insert="true". Explicit end tags, static direct children, whitespace-only gaps and at most 63 existing children are required. Comments, significant direct text, unsupported contexts, duplicate IDs and mismatched runtime/source groups are refused. The 64th child can be added, after which further insertion is disabled. Existing app behavior and CSS constraints cannot be inferred in general; the opt-in expresses permission to append.
+
+No arbitrary component code, drag/drop, cross-framework discovery, remote templates or live DOM insertion in this release. Existing inline styling rules still apply, and some nested components are not style/text editable. Graphical host acceptance remains pending.
+
+Manual acceptance: start demo, bind examples/index.html, inspect the blank portion of the playground, choose Card, review insertion, confirm, save, inspect new card/title, undo/save. Test empty and populated opted-in containers; attempt an unmarked parent, stale revision, duplicate marker and unknown template.

@@ -68,14 +68,34 @@
     const index=r.children.findIndex(a=>a.id===id);
     return index>=0?r.children[index+direction]||null:null;
   }
+  const COMPONENTS=Object.freeze([
+    ['heading','Heading','h2','Section heading'],
+    ['paragraph','Paragraph','p','Body text'],
+    ['button','Button','button','Action button'],
+    ['card','Card','article','Title and description'],
+    ['container','Container','section','Nested content area'],
+    ['grid','Grid','section','Two-column layout'],
+    ['input','Input','label','Labelled text field'],
+    ['list','List','ul','Two list items'],
+    ['divider','Divider','hr','Horizontal separator'],
+    ['badge','Badge','span','Status label']
+  ].map(([id,label,tag,description])=>Object.freeze({id,label,tag,description})));
+  const INSERT_TAGS=Object.freeze(['div','section','article','main','aside']);
+  function componentById(id){return typeof id==='string'?COMPONENTS.find(c=>c.id===id)||null:null;}
+  function validInsertion(group){
+    return !!group&&validAnchor(group.parent)&&INSERT_TAGS.includes(group.parent.tag)&&
+      Array.isArray(group.children)&&group.children.length<=63&&
+      group.children.every(a=>validAnchor(a)&&a.revision===group.parent.revision&&a.id!==group.parent.id)&&
+      new Set(group.children.map(a=>a.id)).size===group.children.length;
+  }
   function validSnapshot(s) {
     return !!s && typeof s === 'object' && typeof s.tag === 'string' && s.tag.length <= 128 &&
       typeof s.selector === 'string' && s.selector.length <= 1024 &&
       Array.isArray(s.ancestors) && s.ancestors.length <= 24 &&
       s.ancestors.every(v=>typeof v === 'string' && v.length <= 256) &&
       !!s.rect && ['x','y','width','height'].every(k=>Number.isFinite(s.rect[k])) &&
-      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && (s.editableText == null || (typeof s.editableText === 'string' && s.editableText.length <= 1000)) && (s.inlineStyle == null || (typeof s.inlineStyle === 'string' && s.inlineStyle.length <= 8192)) && (s.styleEditable == null || typeof s.styleEditable === 'boolean') && (s.layoutAxes == null || validLayoutAxes(s.layoutAxes)) && (s.reorder == null || validReorder(s.reorder)) && !!s.styles &&
+      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && (s.editableText == null || (typeof s.editableText === 'string' && s.editableText.length <= 1000)) && (s.inlineStyle == null || (typeof s.inlineStyle === 'string' && s.inlineStyle.length <= 8192)) && (s.styleEditable == null || typeof s.styleEditable === 'boolean') && (s.layoutAxes == null || validLayoutAxes(s.layoutAxes)) && (s.reorder == null || validReorder(s.reorder)) && (s.insertion == null || validInsertion(s.insertion)) && !!s.styles &&
       STYLE_KEYS.every(k=>typeof s.styles[k] === 'string' && s.styles[k].length <= 4096);
   }
-  return Object.freeze({VERSION,STYLE_KEYS,EDITABLE_STYLES,normalizeStyle,LAYOUT_AXES,layoutProposal,validLayoutAxes,validToken,isEditorOrigin,envelope,matches,validAnchor,validReorder,reorderTarget,validSnapshot});
+  return Object.freeze({VERSION,STYLE_KEYS,EDITABLE_STYLES,normalizeStyle,LAYOUT_AXES,layoutProposal,validLayoutAxes,validToken,isEditorOrigin,envelope,matches,validAnchor,validReorder,reorderTarget,COMPONENTS,INSERT_TAGS,componentById,validInsertion,validSnapshot});
 });

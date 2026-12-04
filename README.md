@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.7.1. Adds guarded adjacent sibling reordering to the existing HTML preview and editing workflow. Component insertion, arbitrary drag-and-drop reorder and agent tools remain planned.
+> Development preview — v0.8.0. Adds Component Atlas: ten built-in HTML templates and guarded insertion into explicitly opted-in static containers. Arbitrary drag-and-drop insertion, framework discovery and agent tools remain planned.
 
 ## Run from source
 
@@ -74,6 +74,10 @@ Try the demo's Explore button (explicit relative positioning), or the headline f
 ## Semantic reordering
 
 In the demo, select a card in the Grid container and expand **Sibling order**. Choose Move earlier/later to inspect the proposed source order, then Apply reorder and confirm. Save to refresh. This swaps the exact adjacent HTML subtrees without changing CSS or positioning. The container must opt in via `data-renderfacet-reorder="true"`; all direct children need unique anchors. No temporary DOM reparenting or live drag sorting yet. See [Semantic Reordering](docs/semantic-reordering.md).
+
+## Component Atlas
+
+In the demo, enter Inspect mode, bind `examples/index.html`, and select the blank area of the **Component Atlas playground** section (not its heading). Expand Component Atlas, choose one of ten built-in templates and click Insert into source. Review the native confirmation, then save to refresh. New nodes receive unique source anchors. Containers opt in with `data-renderfacet-insert="true"`; direct children must be uniquely anchored static nodes with matching source order. The host constructs fixed templates and appends the selected component; it does not accept arbitrary markup. See [Component Atlas](docs/component-atlas.md).
 
 ## Releases
 

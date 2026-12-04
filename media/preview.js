@@ -9,6 +9,9 @@ let current='', port, token, timer, connected=false, inspecting=false;
 let anchor=null,boundLabel='',bindingRequest='',sourceRequest='',patchRequest='',runtimeText=null,serial=0,stale=false;
 let inlineStyle=null,styleEditable=false,styleCapability=false,layoutCapability=false,layoutAxes=[];
 let reorderCapability=false,reorderGroup=null,reorderProposal=null;
+let atlasCapability=false,insertionGroup=null,componentId='';
+const atlasButtons=[];
+for(const c of P.COMPONENTS){const b=document.createElement('button');b.type='button';b.textContent=c.label;b.title=c.description;b.dataset.component=c.id;b.setAttribute('aria-pressed','false');b.disabled=true;$('atlas-catalog').append(b);atlasButtons.push(b);}
 const layoutButtons=Array.from(document.querySelectorAll('[data-axis]'));
 for(const property of P.EDITABLE_STYLES){const option=document.createElement('option');option.value=property;option.textContent=property;$('style-property').append(option);}
 const requestId=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
@@ -27,6 +30,9 @@ function sourceControls(){
   $('reorder-next').disabled=!canReorder||!P.reorderTarget(reorderGroup,anchor?.id,1);
   $('reorder-apply').disabled=!canReorder||!boundLabel||!reorderProposal;
   $('reorder-cancel').disabled=!reorderProposal;
+  const canInsert=!!anchor&&connected&&inspecting&&atlasCapability&&!!insertionGroup&&!!boundLabel&&!busy&&!stale;
+  for(const button of atlasButtons){button.disabled=!canInsert;button.setAttribute('aria-pressed',String(button.dataset.component===componentId));}
+  $('atlas-apply').disabled=!canInsert||!P.componentById(componentId);
   for(const button of layoutButtons)button.disabled=!available||!layoutCapability||!layoutAxes.includes(button.dataset.axis);
 }
 function selectDevice(value){
@@ -39,7 +45,7 @@ function send(type,payload){if(port && connected)port.postMessage(P.envelope(typ
 function clearSelection(){
   $('selection').hidden=true; $('element').textContent=''; $('hierarchy').textContent='';
   $('bounds').textContent=''; $('styles').replaceChildren();
-  anchor=null;reorderGroup=null;reorderProposal=null;$('reorder-status').textContent='Select an element in an opted-in Flex/Grid container.';runtimeText=null;inlineStyle=null;styleEditable=false;layoutAxes=[];$('layout-status').textContent='Select a supported element.';sourceRequest='';$('style-value').value='';$('style-status').textContent='Select a supported element.';$('source-status').textContent='No versioned source anchor';sourceControls();
+  anchor=null;insertionGroup=null;componentId='';$('atlas-status').textContent='Select an opted-in container.';$('atlas-description').textContent='';reorderGroup=null;reorderProposal=null;$('reorder-status').textContent='Select an element in an opted-in Flex/Grid container.';runtimeText=null;inlineStyle=null;styleEditable=false;layoutAxes=[];$('layout-status').textContent='Select a supported element.';sourceRequest='';$('style-value').value='';$('style-status').textContent='Select a supported element.';$('source-status').textContent='No versioned source anchor';sourceControls();
 }
 function setControls(){
   $('inspect').disabled=!connected;
@@ -52,12 +58,16 @@ function setControls(){
 function resetBridge(){
   clearTimeout(timer);
   if(port){send('disconnect');port.close();}
-  port=undefined;token=undefined;connected=false;inspecting=false;styleCapability=false;layoutCapability=false;reorderCapability=false;
+  port=undefined;token=undefined;connected=false;inspecting=false;styleCapability=false;layoutCapability=false;reorderCapability=false;atlasCapability=false;
   clearSelection();setControls();
 }
 function display(s){
   if(!P.validSnapshot(s))return;
   const next=s.source||null;
+  const insertion=P.validInsertion(s.insertion)?s.insertion:null;
+  if(JSON.stringify(insertion)!==JSON.stringify(insertionGroup)||JSON.stringify(next)!==JSON.stringify(anchor)){componentId='';$('atlas-description').textContent='';}
+  insertionGroup=insertion;
+  $('atlas-status').textContent=insertion?'Append to '+insertion.parent.id+' · '+insertion.children.length+' existing children.':'No eligible opted-in insertion container.';
   const group=P.validReorder(s.reorder)?s.reorder:null;
   if(JSON.stringify(group)!==JSON.stringify(reorderGroup)||JSON.stringify(next)!==JSON.stringify(anchor))reorderProposal=null;
   reorderGroup=group;
@@ -94,7 +104,7 @@ function connect(){
     if(port!==active || !P.matches(e.data,token,['ready','selection','cleared','mode','styleResult','layoutProposal','reorderProposal']))return;
     const m=e.data;
     if(m.type==='ready'){
-      clearTimeout(timer);connected=true;styleCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('style-preview');layoutCapability=styleCapability&&m.payload.capabilities.includes('layout-axes');reorderCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('sibling-reorder');setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
+      clearTimeout(timer);connected=true;styleCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('style-preview');layoutCapability=styleCapability&&m.payload.capabilities.includes('layout-axes');reorderCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('sibling-reorder');atlasCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('component-insert');setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
     }else if(connected && m.type==='selection' && inspecting)display(m.payload);
     else if(connected && m.type==='cleared')clearSelection();
     else if(connected && m.type==='styleResult' && typeof m.payload?.message==='string')$('style-status').textContent=m.payload.message.slice(0,300);
@@ -172,6 +182,19 @@ $('reorder-apply').addEventListener('click',()=>{
   if($('reorder-apply').disabled)return;
   const proposal=reorderProposal;reorderProposal=null;patchRequest=requestId();sourceControls();
   vscode.postMessage({type:'reorder',requestId:patchRequest,...proposal});
+});
+for(const button of atlasButtons)button.addEventListener('click',()=>{
+  if(button.disabled)return;
+  componentId=button.dataset.component;
+  const c=P.componentById(componentId);
+  $('atlas-description').textContent=c.description+' · <'+c.tag+'> · appended as last child.';
+  sourceControls();
+});
+$('atlas-apply').addEventListener('click',()=>{
+  if($('atlas-apply').disabled)return;
+  const group=insertionGroup,component=componentId;
+  send('resetStyle');reorderProposal=null;patchRequest=requestId();sourceControls();
+  vscode.postMessage({type:'insertComponent',requestId:patchRequest,anchor,group,component});
 });
 devices.forEach(b=>b.addEventListener('click',()=>selectDevice(b.dataset.device)));
 window.addEventListener('message',e=>{

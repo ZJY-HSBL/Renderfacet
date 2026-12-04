@@ -6,6 +6,7 @@ const {isWithin,resolveHtml,validAnchor}=require('./source-graph');
 const {inspectText,planTextPatch,matchesPatch}=require('./patch-engine');
 const {planStylePatch}=require('./style-engine');
 const {planReorder}=require('./reorder-engine');
+const {planInsertion}=require('./component-atlas');
 const {revision}=require('./source-graph');
 const reasons={
   'invalid-anchor':'No valid versioned source anchor.',
@@ -25,7 +26,12 @@ const reasons={
   'style-conflict':'A duplicate or overlapping CSS declaration requires manual editing.',
   'invalid-reorder':'Invalid adjacent reorder request.',
   'unsupported-reorder':'Source group is not an eligible explicitly opted-in static container.',
-  'reorder-mismatch':'Runtime sibling order differs from the source.'
+  'reorder-mismatch':'Runtime sibling order differs from the source.',
+  'invalid-insertion':'Invalid insertion group.',
+  'unsupported-insertion':'Select an explicitly opted-in, static HTML container.',
+  'insertion-mismatch':'Runtime children differ from source; reload and select again.',
+  'unknown-component':'Unknown component template.',
+  'component-id-exhausted':'Could not allocate a unique component identifier.'
 };
 async function validateFile(uri){
   if(!vscode.workspace.isTrusted || !uri || uri.scheme!=='file')throw Error('Select a local HTML file in a trusted workspace.');
@@ -50,11 +56,11 @@ function createSourceController(view){
     dispose(){disposed=true;generation++;},
     isBoundDocument(doc){return !!bound&&doc.uri.toString()===bound.toString();},
     async handle(msg){
-      if(!['bindSource','revealSource','editText','editStyle','reorder'].includes(msg.type))return false;
+      if(!['bindSource','revealSource','editText','editStyle','reorder','insertComponent'].includes(msg.type))return false;
       const requestId=msg.requestId;
       if(typeof requestId!=='string'||!/^[a-z0-9-]{1,80}$/i.test(requestId))return true;
       const id=++generation;
-      const responseType=msg.type==='bindSource'?'sourceBinding':['editText','editStyle','reorder'].includes(msg.type)?'patchResult':'sourceResult';
+      const responseType=msg.type==='bindSource'?'sourceBinding':['editText','editStyle','reorder','insertComponent'].includes(msg.type)?'patchResult':'sourceResult';
       try{
         if(msg.type==='bindSource'){
           const choice=await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:true,canSelectFolders:false,
@@ -73,10 +79,16 @@ function createSourceController(view){
           const doc=await vscode.workspace.openTextDocument(uri);
           const version=doc.version, text=doc.getText();
           if(text.length>2*1024*1024)throw Error('Source document exceeds the size limit.');
-          if(msg.type==='reorder'){
-            const patch=planReorder(text,msg.anchor,msg.group,msg.direction);
-            if(!patch.ok)throw Error(reasons[patch.reason]||'Cannot reorder source.');
-            const confirmed=await vscode.window.showWarningMessage('Swap adjacent HTML siblings in '+vscode.workspace.asRelativePath(uri)+'?',{modal:true,detail:patch.moved+' ↔ '+patch.target+'\nSource order changes; CSS is unchanged. Review and save the document.'},'Apply');
+          if(msg.type==='reorder'||msg.type==='insertComponent'){
+            const inserting=msg.type==='insertComponent';
+            if(inserting&&(!validAnchor(msg.group?.parent)||msg.anchor.id!==msg.group.parent.id||
+              msg.anchor.tag!==msg.group.parent.tag||msg.anchor.revision!==msg.group.parent.revision))throw Error(reasons['invalid-insertion']);
+            const patch=inserting?planInsertion(text,msg.group,msg.component):planReorder(text,msg.anchor,msg.group,msg.direction);
+            if(!patch.ok)throw Error(reasons[patch.reason]||'Cannot build structure patch.');
+            const title=inserting?'Insert '+patch.component+' into ':'Swap adjacent HTML siblings in ';
+            const detail=inserting?patch.markup+'\nAppend to '+msg.anchor.id+'. Review and save the document.':
+              patch.moved+' ↔ '+patch.target+'\nSource order changes; CSS is unchanged. Review and save the document.';
+            const confirmed=await vscode.window.showWarningMessage(title+vscode.workspace.asRelativePath(uri)+'?',{modal:true,detail},'Apply');
             if(disposed||id!==generation)return true;
             if(confirmed!=='Apply'){await reply('patchResult',requestId,{ok:false,cancelled:true,message:'No changes applied.'});return true;}
             const checked=await validateFile(bound);
@@ -86,7 +98,7 @@ function createSourceController(view){
             edit.replace(uri,new vscode.Range(doc.positionAt(patch.start),doc.positionAt(patch.end)),patch.replacement);
             if(!await vscode.workspace.applyEdit(edit))throw Error('VS Code rejected the edit.');
             if(revision(doc.getText())!==patch.afterRevision)throw Error('Source changed concurrently. Review the document before saving.');
-            await reply('patchResult',requestId,{ok:true,message:'Sibling order changed in source. Save to refresh; native Undo can revert.'});
+            await reply('patchResult',requestId,{ok:true,message:(inserting?'Component inserted: '+patch.id+'.':'Sibling order changed in source.')+' Save to refresh; native Undo can revert.'});
             return true;
           }
           if(msg.type==='editStyle'){

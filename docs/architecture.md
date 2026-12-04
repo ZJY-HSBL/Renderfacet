@@ -20,7 +20,7 @@ Initial HTML implementation: explicit unique runtime anchors, user-bound HTML so
 
 ## Phase 3 — Layout Intelligence and Component Atlas
 
-Initial constrained layout editing: one-axis position/size handles and nudge controls produce reversible CSS previews and proposals. Relative positioning must already exist for offset patches. See [Layout Intelligence](layout-intelligence.md). Adjacent sibling source swaps for explicitly opted-in static Flex/Grid groups are implemented; see [Semantic Reordering](semantic-reordering.md). Arbitrary drag sorting and component insertion remain planned; absolute positioning only when selected explicitly. Build a registry from known component manifests and static exports. Preview proposed modifications before committing them.
+Initial constrained layout editing: one-axis position/size handles and nudge controls produce reversible CSS previews and proposals. Relative positioning must already exist for offset patches. See [Layout Intelligence](layout-intelligence.md). Adjacent sibling source swaps for explicitly opted-in static Flex/Grid groups are implemented; see [Semantic Reordering](semantic-reordering.md). Component Atlas now provides ten fixed HTML templates with version-checked append-only insertion and deterministic unique IDs. See [Component Atlas](component-atlas.md). Arbitrary drag sorting, insertion targets and framework component discovery remain planned; absolute positioning only when selected explicitly. Build a registry from known component manifests and static exports. Preview proposed modifications before committing them.
 
 ## Phase 4 — Agent Protocol
 
