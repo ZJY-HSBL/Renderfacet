@@ -59,3 +59,10 @@ test('allows the 64th child but rejects additional insertions beyond limit',()=>
  const next=apply(text,p);
  assert.equal(planInsertion(next,group(next,[...children,[p.id,'hr']]),'divider').reason,'invalid-insertion');
 });
+
+test('distinguishes incorrect runtime child identity from globally duplicated child markers',()=>{
+ const text=base.replace('</section>','<p data-renderfacet-id="old">A</p></section>')+'<div data-renderfacet-id="old"></div>';
+ assert.equal(planInsertion(text,group(text,[['old','p']]),'card').reason,'ambiguous-anchor');
+ assert.equal(planInsertion(text,group(text,[['wrong','p']]),'card').reason,'insertion-mismatch');
+ assert.equal(planInsertion(text,group(text,[['old','div']]),'card').reason,'insertion-mismatch');
+});

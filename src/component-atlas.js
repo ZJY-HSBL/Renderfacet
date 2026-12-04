@@ -50,7 +50,6 @@ function inspectInsertion(text,group,{post=false}={}){
   }
   if(nodes.length!==group.children.length)return {ok:false,reason:'insertion-mismatch'};
   const ids=collectIds(text);
-  if([group.parent,...group.children].some(a=>ids.get(a.id)!==1))return {ok:false,reason:'ambiguous-anchor'};
   const ranges=nodes.map(rangeOf);
   let at=l.startTag.endOffset;
   for(let i=0;i<nodes.length;i++){
@@ -60,6 +59,7 @@ function inspectInsertion(text,group,{post=false}={}){
     at=r.end;
   }
   if(at>l.endTag.startOffset||!/^\s*$/.test(text.slice(at,l.endTag.startOffset)))return {ok:false,reason:'unsupported-insertion'};
+  if([group.parent,...group.children].some(a=>ids.get(a.id)!==1))return {ok:false,reason:'ambiguous-anchor'};
   return {ok:true,ids,ranges,at,close:l.endTag.startOffset};
 }
 // Only the trusted host builds markup. No user/runtime-provided HTML,

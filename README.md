@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.8.0. Adds Component Atlas: ten built-in HTML templates and guarded insertion into explicitly opted-in static containers. Arbitrary drag-and-drop insertion, framework discovery and agent tools remain planned.
+> Development preview — v0.8.1. Adds Component Atlas: ten built-in HTML templates and guarded insertion into explicitly opted-in static containers. Arbitrary drag-and-drop insertion, framework discovery and agent tools remain planned.
 
 ## Run from source
 

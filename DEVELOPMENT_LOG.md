@@ -86,3 +86,10 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification before CI: 8 changed/new JavaScript files parsed successfully; 9 independent policy test cases executed using actual test files in a JavaScript harness. Full Node suite and release creation depend on the new CI run; graphical host/browser verification remains pending.
 - Limits: append-only fixed HTML templates; no drag target selection, third-party components, project discovery or framework adapters yet.
 - Next: verify CI and release, add installable VSIX packaging and extension-host/browser tests, then drag-based insertion and React/Vite adapters.
+
+## 2026-12-04 — 012 | v0.8.1 | Distinguish insertion mismatch and duplicate markers
+- Evidence: v0.8.0 CI [47358126569](https://github.com/ZJY-HSBL/Renderfacet/actions/runs/47358126569) installed dependencies, passed syntax checks, and passed 44/45 Node tests. A missing child ID incorrectly produced ambiguous-anchor before direct-child comparison; publishing was skipped.
+- Work: validate direct-child identity and range order before checking global uniqueness; retain the duplicate guard; add a regression test for wrong IDs, wrong tags and duplicates outside the insertion group. Bump patch version.
+- Verification: changed JavaScript files parsed successfully; complete 46-test suite and publication must be verified by CI.
+- Limits: no changes to graphical host test status or insertion scope.
+- Next: confirm CI and release; package VSIX and implement extension-host/browser acceptance tests before broader framework support.
