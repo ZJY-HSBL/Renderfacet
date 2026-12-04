@@ -22,7 +22,8 @@ function activate(context) {
     const script = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.js'));
     const css = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.css'));
     const logo = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'logo.svg'));
-    view.webview.html = html(view.webview.cspSource, nonce, script, css, logo);
+    const protocol = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'protocol.js'));
+    view.webview.html = html(view.webview.cspSource, nonce, script, css, logo, protocol);
     view.onDidDispose(() => { if (panel === view) panel = undefined; }, null, context.subscriptions);
     view.webview.onDidReceiveMessage(async msg => {
       if (!msg || typeof msg !== 'object') return;
@@ -40,7 +41,7 @@ function activate(context) {
   }));
 }
 
-function html(source, nonce, script, css, logo) {
+function html(source, nonce, script, css, logo, protocol) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -50,9 +51,11 @@ function html(source, nonce, script, css, logo) {
 <header><span class="wordmark"><img src="${logo}" alt="" width="24" height="24"> renderfacet</span><span class="tag">LIVE PREVIEW</span></header>
 <form id="navigation"><label class="sr" for="url">Local development URL</label><input id="url" type="url" required spellcheck="false" placeholder="http://localhost:5173"><button type="submit">Open</button><button type="button" id="reload" title="Reload preview">↻</button></form>
 <nav aria-label="Viewport"><button data-device="fluid" aria-pressed="true">Fluid</button><button data-device="tablet" aria-pressed="false">Tablet</button><button data-device="phone" aria-pressed="false">Phone</button><span id="dimensions"></span></nav>
+<div class="modebar" aria-label="Interaction mode"><button id="preview-mode" aria-pressed="true">Preview</button><button id="inspect" aria-pressed="false" disabled>Inspect</button><button id="clear" disabled>Clear</button><span id="connection">Preview only</span></div>
 <main id="stage"><div id="empty">Open a running local development server.<br>Use the VS Code terminal to start your project.</div><iframe id="preview" title="Application preview" sandbox="allow-scripts allow-same-origin allow-forms" hidden></iframe></main>
+<section id="selection" hidden aria-label="Element inspector"><h2 id="element"></h2><p id="hierarchy"></p><p id="bounds"></p><details open><summary>Computed styles</summary><dl id="styles"></dl></details></section>
 <footer id="status" role="status">Ready · start a local server to begin.</footer>
-<script nonce="${nonce}" src="${script}"></script></body></html>`;
+<script nonce="${nonce}" src="${protocol}"></script><script nonce="${nonce}" src="${script}"></script></body></html>`;
 }
 function deactivate() { if (panel) panel.dispose(); }
 module.exports = { activate, deactivate };

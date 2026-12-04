@@ -12,7 +12,7 @@ Acceptance: launch extension, open a local app, interact with the page, change v
 
 ## Phase 1 — Runtime Lens
 
-A development-only instrumentation adapter or isolated browser bridge provides DOM identity, computed style and bounding rectangles. Do not assume that a cross-origin iframe can be inspected from the webview. Use a typed, versioned message protocol, origin validation and per-session capability tokens. Prove the bridge with a local fixture before visual edits.
+Initial implementation: explicit development-only instrumentation provides element labels, diagnostic selectors, computed styles and bounding rectangles through a versioned MessageChannel protocol. See [Runtime Lens](runtime-lens.md). The sample app loads the probe; manual Extension Development Host verification remains pending. No visual source edits yet.
 
 ## Phase 2 — Source Graph and Patch Engine
 

@@ -21,3 +21,13 @@ footer { border-top: 1px solid var(--vscode-panel-border); overflow-wrap: anywhe
 
 .wordmark { display: inline-flex; align-items: center; gap: 7px; }
 .wordmark img { flex: none; border-radius: 5px; }
+
+.modebar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 12px 10px; }
+#connection { margin-left:auto; opacity:.7; font-size:10px; }
+button:disabled { cursor:default; opacity:.45; }
+#selection { max-height:35vh; overflow:auto; flex-shrink:0; border-top:1px solid var(--vscode-panel-border); padding:8px 12px; }
+#selection h2 { font-size:12px; font-weight:600; margin:0 0 6px; overflow-wrap:anywhere; }
+#selection p { margin:5px 0; opacity:.8; overflow-wrap:anywhere; }
+#selection summary { cursor:pointer; }
+#styles { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px 12px; margin:8px 0; }
+#styles dt { opacity:.7; } #styles dd { margin:0; overflow-wrap:anywhere; }
