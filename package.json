@@ -2,7 +2,7 @@
   "name": "renderfacet",
   "displayName": "Renderfacet",
   "description": "A source-first visual development layer for VS Code.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "zjy-hsbl",
   "license": "MIT",
   "engines": {
@@ -51,7 +51,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/extension.js && node --check src/preview.js && node --check media/preview.js && node --check media/protocol.js && node --check runtime/lens.js && node --check examples/server.js && node --check src/source-graph.js && node --check src/source-controller.js && node --check src/patch-engine.js",
+    "check": "node --check src/extension.js && node --check src/preview.js && node --check media/preview.js && node --check media/protocol.js && node --check runtime/lens.js && node --check examples/server.js && node --check src/source-graph.js && node --check src/source-controller.js && node --check src/patch-engine.js && node --check src/style-engine.js",
     "demo": "node examples/server.js"
   },
   "icon": "media/icon.png",

@@ -7,12 +7,19 @@ const saved=vscode.getState() || {};
 let device=['fluid','tablet','phone'].includes(saved.device)?saved.device:'fluid';
 let current='', port, token, timer, connected=false, inspecting=false;
 let anchor=null,boundLabel='',bindingRequest='',sourceRequest='',patchRequest='',runtimeText=null,serial=0,stale=false;
+let inlineStyle=null,styleEditable=false,styleCapability=false;
+for(const property of P.EDITABLE_STYLES){const option=document.createElement('option');option.value=property;option.textContent=property;$('style-property').append(option);}
 const requestId=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
 function sourceControls(){
   const busy=!!sourceRequest||!!patchRequest||!!bindingRequest;
   $('reveal-source').disabled=!anchor||!boundLabel||busy||stale;
   $('edit-text').disabled=!anchor||!boundLabel||runtimeText===null||busy||stale;
   $('bind-source').disabled=!!bindingRequest||!!patchRequest;
+  const valid=P.normalizeStyle($('style-property').value,$('style-value').value)!==null;
+  const available=!!anchor&&styleEditable&&styleCapability&&connected&&inspecting&&!busy&&!stale;
+  $('style-preview').disabled=!available||!valid;
+  $('style-reset').disabled=!connected||!styleCapability||!inspecting;
+  $('style-apply').disabled=!available||!valid||!boundLabel;
 }
 function selectDevice(value){
   device=value; stage.dataset.device=value;
@@ -24,7 +31,7 @@ function send(type,payload){if(port && connected)port.postMessage(P.envelope(typ
 function clearSelection(){
   $('selection').hidden=true; $('element').textContent=''; $('hierarchy').textContent='';
   $('bounds').textContent=''; $('styles').replaceChildren();
-  anchor=null;runtimeText=null;sourceRequest='';$('source-status').textContent='No versioned source anchor';sourceControls();
+  anchor=null;runtimeText=null;inlineStyle=null;styleEditable=false;sourceRequest='';$('style-value').value='';$('style-status').textContent='Select a supported element.';$('source-status').textContent='No versioned source anchor';sourceControls();
 }
 function setControls(){
   $('inspect').disabled=!connected;
@@ -32,19 +39,22 @@ function setControls(){
   $('preview-mode').setAttribute('aria-pressed',String(!inspecting));
   $('clear').disabled=!connected||!inspecting;
   $('connection').textContent=connected?'Lens connected':'Preview only';
+  sourceControls();
 }
 function resetBridge(){
   clearTimeout(timer);
   if(port){send('disconnect');port.close();}
-  port=undefined;token=undefined;connected=false;inspecting=false;
+  port=undefined;token=undefined;connected=false;inspecting=false;styleCapability=false;
   clearSelection();setControls();
 }
 function display(s){
   if(!P.validSnapshot(s))return;
   const next=s.source||null;
   runtimeText=typeof s.editableText==='string'?s.editableText:null;
+  inlineStyle=typeof s.inlineStyle==='string'?s.inlineStyle:null;
+  styleEditable=s.styleEditable===true&&Object.prototype.hasOwnProperty.call(s,'inlineStyle');
   if(JSON.stringify(next)!==JSON.stringify(anchor)){
-    anchor=next;sourceRequest='';
+    anchor=next;sourceRequest='';$('style-value').value='';$('style-status').textContent='Enter a simple CSS value.';
     $('source-status').textContent=anchor?'Anchor: '+anchor.id:'No unique versioned source anchor';
   }
   sourceControls();
@@ -67,12 +77,13 @@ function connect(){
   const channel=new MessageChannel();port=channel.port1;
   const active=port;
   port.onmessage=e=>{
-    if(port!==active || !P.matches(e.data,token,['ready','selection','cleared','mode']))return;
+    if(port!==active || !P.matches(e.data,token,['ready','selection','cleared','mode','styleResult']))return;
     const m=e.data;
     if(m.type==='ready'){
-      clearTimeout(timer);connected=true;setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
+      clearTimeout(timer);connected=true;styleCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('style-preview');setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
     }else if(connected && m.type==='selection' && inspecting)display(m.payload);
     else if(connected && m.type==='cleared')clearSelection();
+    else if(connected && m.type==='styleResult' && typeof m.payload?.message==='string')$('style-status').textContent=m.payload.message.slice(0,300);
     else if(connected && m.type==='mode' && typeof m.payload?.inspecting==='boolean'){
       inspecting=m.payload.inspecting;setControls();if(!inspecting)clearSelection();
     }
@@ -102,6 +113,17 @@ $('edit-text').addEventListener('click',()=>{
   if(!anchor||!boundLabel||runtimeText===null||patchRequest||sourceRequest||bindingRequest||stale)return;
   patchRequest=requestId();sourceControls();
   vscode.postMessage({type:'editText',requestId:patchRequest,anchor,runtimeText});
+});
+$('style-property').addEventListener('change',()=>{$('style-value').value='';send('resetStyle');sourceControls();});
+$('style-value').addEventListener('input',sourceControls);
+function stylePayload(){return {anchor,runtimeInline:inlineStyle,property:$('style-property').value,value:$('style-value').value};}
+$('style-preview').addEventListener('click',()=>{if(!$('style-preview').disabled)send('tryStyle',stylePayload());});
+$('style-reset').addEventListener('click',()=>send('resetStyle'));
+$('style-apply').addEventListener('click',()=>{
+  if($('style-apply').disabled)return;
+  const payload=stylePayload();send('resetStyle');
+  patchRequest=requestId();sourceControls();
+  vscode.postMessage({type:'editStyle',requestId:patchRequest,...payload});
 });
 devices.forEach(b=>b.addEventListener('click',()=>selectDevice(b.dataset.device)));
 window.addEventListener('message',e=>{

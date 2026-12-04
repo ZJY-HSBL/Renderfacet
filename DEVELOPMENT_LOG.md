@@ -37,3 +37,11 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification: syntax checked before commit using JavaScript parser; npm dependency tests and graphical extension host not run in this iteration. No runtime success claim.
 - Limits: marked static HTML only, non-atomic external-editor conflict window, no CSS or drag/resize yet.
 - Next: execute test suite in dependency-enabled environment; verify host workflow; implement safe style patches, then semantic drag/resize.
+
+## 2026-12-04 — 006 | v0.5.0 | Style Engine
+- Goal: temporary visual style preview and guarded inline CSS source editing.
+- Work: shared literal CSS policy, bounded runtime snapshot, Try/Reset/Apply controls, conservative declaration scanner, minimal inline patches, source controller and docs; two policy tests and six parser-dependent style tests added.
+- Decision: support a restricted set of literal values and simple inline declarations; preserve external CSS and existing formatting. Refuse ambiguous, stale, complex or conflicting declarations. Temporary runtime edits are restored only if the application has not independently changed the attribute.
+- Verification: 8 changed/new JavaScript files parsed successfully; 2 independent style-policy test cases executed in a JavaScript harness using the actual test file and shared policy. Full npm suite not run (GitHub DNS unavailable and parse5 not installed locally); VS Code host and browser execution unverified.
+- Limits: inline CSS only; no external CSS/Tailwind mutation, general CSS parsing, drag/resize or React adapter; runtime preview restoration is best effort.
+- Next: execute full tests and verify extension-host flow, then implement semantic directional adjustment and resize using validated style operations.

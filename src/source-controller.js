@@ -4,6 +4,8 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {isWithin,resolveHtml,validAnchor}=require('./source-graph');
 const {inspectText,planTextPatch,matchesPatch}=require('./patch-engine');
+const {planStylePatch}=require('./style-engine');
+const {revision}=require('./source-graph');
 const reasons={
   'invalid-anchor':'No valid versioned source anchor.',
   'stale-source':'Source differs from the running page. Save and reload the preview.',
@@ -15,7 +17,11 @@ const reasons={
   'runtime-text-mismatch':'Rendered text differs from source. Dynamic content is read-only.',
   'invalid-text':'Enter non-empty single-line text (up to 1000 characters).',
   'no-change':'No change requested.',
-  'roundtrip-failed':'The proposed patch did not round-trip safely.'
+  'roundtrip-failed':'The proposed patch did not round-trip safely.',
+  'invalid-style':'Unsupported CSS value. Use a listed property and a simple numeric value or hex color.',
+  'unsupported-style':'This element or existing inline declaration is outside the safe style-editing scope.',
+  'runtime-style-mismatch':'Inline style differs from source. Reload or cancel the temporary preview.',
+  'style-conflict':'A duplicate or overlapping CSS declaration requires manual editing.'
 };
 async function validateFile(uri){
   if(!vscode.workspace.isTrusted || !uri || uri.scheme!=='file')throw Error('Select a local HTML file in a trusted workspace.');
@@ -40,11 +46,11 @@ function createSourceController(view){
     dispose(){disposed=true;generation++;},
     isBoundDocument(doc){return !!bound&&doc.uri.toString()===bound.toString();},
     async handle(msg){
-      if(!['bindSource','revealSource','editText'].includes(msg.type))return false;
+      if(!['bindSource','revealSource','editText','editStyle'].includes(msg.type))return false;
       const requestId=msg.requestId;
       if(typeof requestId!=='string'||!/^[a-z0-9-]{1,80}$/i.test(requestId))return true;
       const id=++generation;
-      const responseType=msg.type==='bindSource'?'sourceBinding':msg.type==='editText'?'patchResult':'sourceResult';
+      const responseType=msg.type==='bindSource'?'sourceBinding':['editText','editStyle'].includes(msg.type)?'patchResult':'sourceResult';
       try{
         if(msg.type==='bindSource'){
           const choice=await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:true,canSelectFolders:false,
@@ -63,6 +69,24 @@ function createSourceController(view){
           const doc=await vscode.workspace.openTextDocument(uri);
           const version=doc.version, text=doc.getText();
           if(text.length>2*1024*1024)throw Error('Source document exceeds the size limit.');
+          if(msg.type==='editStyle'){
+            if(msg.runtimeInline!==null&&typeof msg.runtimeInline!=='string')throw Error('Invalid inline style snapshot.');
+            const patch=planStylePatch(text,msg.anchor,msg.runtimeInline,msg.property,msg.value);
+            if(!patch.ok)throw Error(reasons[patch.reason]||'Cannot build style patch.');
+            const confirmed=await vscode.window.showWarningMessage('Apply CSS change to '+vscode.workspace.asRelativePath(uri)+'?',{modal:true,detail:patch.property+': '+patch.value+'\nInline style only. The document remains unsaved for review.'},'Apply');
+            if(disposed||id!==generation)return true;
+            if(confirmed!=='Apply'){await reply('patchResult',requestId,{ok:false,cancelled:true,message:'No changes applied.'});return true;}
+            const checked=await validateFile(bound);
+            if(disposed||id!==generation)return true;
+            if(checked.fsPath!==uri.fsPath||doc.isClosed||doc.version!==version||!matchesPatch(doc.getText(),patch,msg.anchor.revision))throw Error('Source changed while editing. Reload and select again.');
+            const edit=new vscode.WorkspaceEdit();
+            edit.replace(uri,new vscode.Range(doc.positionAt(patch.start),doc.positionAt(patch.end)),patch.replacement);
+            const applied=await vscode.workspace.applyEdit(edit);
+            if(!applied)throw Error('VS Code rejected the edit.');
+            if(revision(doc.getText())!==patch.afterRevision)throw Error('Source changed concurrently. Review the document before saving.');
+            await reply('patchResult',requestId,{ok:true,message:'Inline style changed in source. Save to refresh; native Undo can revert.'});
+            return true;
+          }
           if(msg.type==='editText'){
             const initial=inspectText(text,msg.anchor,msg.runtimeText);
             if(!initial.ok)throw Error(reasons[initial.reason]||'Cannot edit text.');

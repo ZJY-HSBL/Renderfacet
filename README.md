@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.4.0. Live preview, Runtime Lens, explicit HTML source navigation and transactional static text editing. Drag-and-drop, style editing and agent tools are not implemented yet.
+> Development preview — v0.5.0. Live preview, Runtime Lens, HTML source navigation, static text editing and guarded inline CSS editing with temporary runtime preview. Drag-and-drop and agent tools are not implemented yet.
 
 ## Run from source
 
@@ -58,6 +58,12 @@ Custom projects need explicit markers and a development adapter that supplies th
 With the demo running, bind `examples/index.html`, select the headline or a card in Inspect mode and click **Edit text**. Enter replacement text, review the native confirmation dialog and apply. The extension makes a narrow WorkspaceEdit without saving automatically. Save the document to reload the preview. Native VS Code Undo is intended to revert the edit; verify this in the Extension Development Host.
 
 Only single-line literal text in explicitly marked supported HTML elements is editable. Nested markup, dynamic content, stale revisions and ambiguous anchors are refused. See [Patch Engine](docs/patch-engine.md).
+
+## Style Engine — inline CSS
+
+Select a marked HTML element, expand **Edit inline style**, choose a property and enter a literal value (e.g. `#2563eb`, `24px`, `80%`). **Try** temporarily changes the rendered element; **Reset** restores the baseline if the app has not independently changed the inline style. **Apply to source** requires a bound source file and native confirmation. Save the file to refresh.
+
+Supported properties include foreground/background color, width/height, font size/weight, corner radius, gap and individual margin/padding sides. Existing complex declarations, shorthand conflicts and runtime/source mismatch are rejected. Inline overrides may differ from stylesheet cascade; inspect the resulting computed style. No external stylesheet or Tailwind class editing yet. See [Style Engine](docs/style-engine.md).
 
 ## Development history
 

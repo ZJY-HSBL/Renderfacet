@@ -39,3 +39,8 @@ button:disabled { cursor:default; opacity:.45; }
 
 .source-row { flex-wrap:wrap; }
 #edit-text { flex:none; }
+
+.style-form { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; align-items:center; padding:8px 0; }
+.style-form select { min-width:0; color:var(--vscode-input-foreground); background:var(--vscode-input-background); border:1px solid var(--vscode-input-border,var(--vscode-panel-border)); padding:6px; border-radius:4px; font:inherit; }
+.style-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:6px; }
+#style-status { grid-column:1/-1; margin:0; }
