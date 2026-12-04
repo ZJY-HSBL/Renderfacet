@@ -69,3 +69,11 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification: notes generator syntax parsed and version/log validation logic checked against repository data; GitHub Actions execution and release creation not yet verified.
 - Limits: connected GitHub tools cannot directly create/list releases; publication depends on Actions permissions and successful dependency-based tests. Historical versions remain in the log.
 - Next: check workflow status and address any failing tests before the next feature release.
+
+## 2026-12-04 — 010 | v0.7.1 | Correct reorder test fixture
+- Goal: restore the release verification gate without weakening validation.
+- Evidence: first CI run [47356145003](https://github.com/ZJY-HSBL/Renderfacet/actions/runs/47356145003) installed dependencies and passed syntax checks; 35/36 Node tests passed. The source-mismatch fixture placed the selected sibling first and requested an earlier move, so the engine correctly returned invalid-reorder before checking source order.
+- Work: use a valid later move in the mismatch test and explicitly assert the invalid boundary case. No production engine change or skipped assertions. Bump patch version.
+- Verification: corrected test syntax checked; new CI run required. The earlier v0.7.0 candidate did not pass the release gate.
+- Limits: graphical host/browser acceptance remains pending.
+- Next: confirm the prerelease job and implement Component Atlas.

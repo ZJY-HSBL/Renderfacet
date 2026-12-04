@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.7.0. Adds guarded adjacent sibling reordering to the existing HTML preview and editing workflow. Component insertion, arbitrary drag-and-drop reorder and agent tools remain planned.
+> Development preview — v0.7.1. Adds guarded adjacent sibling reordering to the existing HTML preview and editing workflow. Component insertion, arbitrary drag-and-drop reorder and agent tools remain planned.
 
 ## Run from source
 

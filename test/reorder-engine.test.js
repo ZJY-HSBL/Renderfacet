@@ -24,7 +24,8 @@ test('moves later without changing unrelated sibling bytes',()=>{
 test('rejects source mismatch, stale revision and missing opt-in',()=>{
  const text=html(),{anchor,group}=args(text);
  assert.equal(planReorder(text+' ',anchor,group,-1).reason,'stale-source');
- assert.equal(plan(text,-1,['b','a','c']).reason,'reorder-mismatch');
+ assert.equal(plan(text,1,['b','a','c']).reason,'reorder-mismatch');
+ assert.equal(plan(text,-1,['b','a','c']).reason,'invalid-reorder');
  assert.equal(plan(html(undefined,false)).reason,'unsupported-reorder');
 });
 test('rejects comments, significant text, unmarked and unsafe children',()=>{
