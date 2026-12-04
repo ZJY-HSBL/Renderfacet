@@ -200,6 +200,36 @@
     else resetStyle();
   },true);
   window.addEventListener('pointercancel',e=>{if(gesture?.pointer===e.pointerId)resetStyle();},true);
+  function reorderGroup(el){
+    const parent=el?.parentElement;
+    if(!parent||parent.getAttribute('data-renderfacet-reorder')!=='true'||!sourceAnchor(parent))return null;
+    const ps=getComputedStyle(parent);
+    if(!['flex','inline-flex','grid','inline-grid'].includes(ps.display)||ps.direction!=='ltr'||ps.writingMode!=='horizontal-tb'||
+      (ps.display.includes('flex')&&ps.flexDirection.endsWith('reverse'))||
+      (ps.display.includes('grid')&&ps.gridAutoFlow.includes('dense')))return null;
+    if(Array.from(parent.childNodes).some(n=>n.nodeType!==Node.ELEMENT_NODE&&
+      !(n.nodeType===Node.TEXT_NODE&&/^\s*$/.test(n.nodeValue))))return null;
+    const children=Array.from(parent.children);
+    if(children.length<2||children.length>64)return null;
+    const anchors=[];
+    for(const child of children){
+      const a=sourceAnchor(child),s=getComputedStyle(child);
+      if(!a||s.order!=='0'||s.display==='none'||s.display==='contents'||!['static','relative'].includes(s.position)||
+        (ps.display.includes('grid')&&['gridRowStart','gridRowEnd','gridColumnStart','gridColumnEnd'].some(k=>s[k]!=='auto')))return null;
+      anchors.push(a);
+    }
+    const group={parent:sourceAnchor(parent),children:anchors};
+    return P.validReorder(group)?group:null;
+  }
+  function requestReorder(payload){
+    if(!inspecting||!selected||gesture||!sameAnchor(sourceAnchor(selected),payload?.anchor))return;
+    resetStyle();
+    const group=reorderGroup(selected);
+    if(!group||!P.reorderTarget(group,payload.anchor.id,payload.direction)){
+      send('styleResult',{ok:false,message:'Adjacent reorder unavailable in this layout.'});return;
+    }
+    send('reorderProposal',{anchor:sourceAnchor(selected),group,direction:payload.direction});
+  }
   function snapshot(el) {
     const ancestors=[], segments=[];
     let node=el;
@@ -213,7 +243,7 @@
     const r=el.getBoundingClientRect(), computed=getComputedStyle(el), styles={};
     for(const key of P.STYLE_KEYS) styles[key]=String(computed[key] || '').slice(0,4096);
     return {tag:(el.localName || 'element').slice(0,128),selector:segments.join(' > ').slice(0,1024),ancestors,
-      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el),editableText:sourceAnchor(el)?editableText(el):null,styleEditable:canStyle(el),inlineStyle:canStyle(el)?baseline(el):null,layoutAxes:Object.keys(gesture?.el===el?gesture.bases:layoutBases(el))};
+      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el),editableText:sourceAnchor(el)?editableText(el):null,styleEditable:canStyle(el),inlineStyle:canStyle(el)?baseline(el):null,layoutAxes:Object.keys(gesture?.el===el?gesture.bases:layoutBases(el)),reorder:reorderGroup(el)};
   }
   function send(type,payload) { if(port) port.postMessage(P.envelope(type,token,payload)); }
   function schedule(update=false) {
@@ -269,15 +299,16 @@
     port=e.ports[0]; token=m.token; inspecting=false; choose(null); hovered=null; schedule();
     port.onmessage=e=>{
       const m=e.data;
-      if(!P.matches(m,token,['setMode','clear','refresh','disconnect','tryStyle','resetStyle','layoutNudge']))return;
+      if(!P.matches(m,token,['setMode','clear','refresh','disconnect','tryStyle','resetStyle','layoutNudge','reorderRequest']))return;
       if(m.type==='setMode' && typeof m.payload?.inspecting==='boolean')setMode(m.payload.inspecting);
       else if(m.type==='clear')clear();
       else if(m.type==='refresh')schedule(true);
       else if(m.type==='tryStyle')tryStyle(m.payload);
       else if(m.type==='layoutNudge')nudge(m.payload);
+      else if(m.type==='reorderRequest')requestReorder(m.payload);
       else if(m.type==='resetStyle'){resetStyle();send('styleResult',{ok:true,message:'Temporary preview cleared.'});}
       else if(m.type==='disconnect'){setMode(false);port.close();port=undefined;token=undefined;}
     };
-    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model','source-anchor','style-preview','layout-axes']});
+    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model','source-anchor','style-preview','layout-axes','sibling-reorder']});
   });
 })();

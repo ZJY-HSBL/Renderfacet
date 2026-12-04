@@ -8,6 +8,7 @@ let device=['fluid','tablet','phone'].includes(saved.device)?saved.device:'fluid
 let current='', port, token, timer, connected=false, inspecting=false;
 let anchor=null,boundLabel='',bindingRequest='',sourceRequest='',patchRequest='',runtimeText=null,serial=0,stale=false;
 let inlineStyle=null,styleEditable=false,styleCapability=false,layoutCapability=false,layoutAxes=[];
+let reorderCapability=false,reorderGroup=null,reorderProposal=null;
 const layoutButtons=Array.from(document.querySelectorAll('[data-axis]'));
 for(const property of P.EDITABLE_STYLES){const option=document.createElement('option');option.value=property;option.textContent=property;$('style-property').append(option);}
 const requestId=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
@@ -21,6 +22,11 @@ function sourceControls(){
   $('style-preview').disabled=!available||!valid;
   $('style-reset').disabled=!connected||!styleCapability||!inspecting;
   $('style-apply').disabled=!available||!valid||!boundLabel;
+  const canReorder=!!anchor&&connected&&inspecting&&reorderCapability&&!!reorderGroup&&!busy&&!stale;
+  $('reorder-prev').disabled=!canReorder||!P.reorderTarget(reorderGroup,anchor?.id,-1);
+  $('reorder-next').disabled=!canReorder||!P.reorderTarget(reorderGroup,anchor?.id,1);
+  $('reorder-apply').disabled=!canReorder||!boundLabel||!reorderProposal;
+  $('reorder-cancel').disabled=!reorderProposal;
   for(const button of layoutButtons)button.disabled=!available||!layoutCapability||!layoutAxes.includes(button.dataset.axis);
 }
 function selectDevice(value){
@@ -33,7 +39,7 @@ function send(type,payload){if(port && connected)port.postMessage(P.envelope(typ
 function clearSelection(){
   $('selection').hidden=true; $('element').textContent=''; $('hierarchy').textContent='';
   $('bounds').textContent=''; $('styles').replaceChildren();
-  anchor=null;runtimeText=null;inlineStyle=null;styleEditable=false;layoutAxes=[];$('layout-status').textContent='Select a supported element.';sourceRequest='';$('style-value').value='';$('style-status').textContent='Select a supported element.';$('source-status').textContent='No versioned source anchor';sourceControls();
+  anchor=null;reorderGroup=null;reorderProposal=null;$('reorder-status').textContent='Select an element in an opted-in Flex/Grid container.';runtimeText=null;inlineStyle=null;styleEditable=false;layoutAxes=[];$('layout-status').textContent='Select a supported element.';sourceRequest='';$('style-value').value='';$('style-status').textContent='Select a supported element.';$('source-status').textContent='No versioned source anchor';sourceControls();
 }
 function setControls(){
   $('inspect').disabled=!connected;
@@ -46,12 +52,16 @@ function setControls(){
 function resetBridge(){
   clearTimeout(timer);
   if(port){send('disconnect');port.close();}
-  port=undefined;token=undefined;connected=false;inspecting=false;styleCapability=false;layoutCapability=false;
+  port=undefined;token=undefined;connected=false;inspecting=false;styleCapability=false;layoutCapability=false;reorderCapability=false;
   clearSelection();setControls();
 }
 function display(s){
   if(!P.validSnapshot(s))return;
   const next=s.source||null;
+  const group=P.validReorder(s.reorder)?s.reorder:null;
+  if(JSON.stringify(group)!==JSON.stringify(reorderGroup)||JSON.stringify(next)!==JSON.stringify(anchor))reorderProposal=null;
+  reorderGroup=group;
+  if(!reorderProposal)$('reorder-status').textContent=group?'Source order: '+group.children.map(a=>a.id).join(' → '):'No eligible static Flex/Grid sibling group.';
   runtimeText=typeof s.editableText==='string'?s.editableText:null;
   inlineStyle=typeof s.inlineStyle==='string'?s.inlineStyle:null;
   styleEditable=s.styleEditable===true&&Object.prototype.hasOwnProperty.call(s,'inlineStyle');
@@ -81,13 +91,24 @@ function connect(){
   const channel=new MessageChannel();port=channel.port1;
   const active=port;
   port.onmessage=e=>{
-    if(port!==active || !P.matches(e.data,token,['ready','selection','cleared','mode','styleResult','layoutProposal']))return;
+    if(port!==active || !P.matches(e.data,token,['ready','selection','cleared','mode','styleResult','layoutProposal','reorderProposal']))return;
     const m=e.data;
     if(m.type==='ready'){
-      clearTimeout(timer);connected=true;styleCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('style-preview');layoutCapability=styleCapability&&m.payload.capabilities.includes('layout-axes');setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
+      clearTimeout(timer);connected=true;styleCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('style-preview');layoutCapability=styleCapability&&m.payload.capabilities.includes('layout-axes');reorderCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('sibling-reorder');setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
     }else if(connected && m.type==='selection' && inspecting)display(m.payload);
     else if(connected && m.type==='cleared')clearSelection();
     else if(connected && m.type==='styleResult' && typeof m.payload?.message==='string')$('style-status').textContent=m.payload.message.slice(0,300);
+    else if(connected&&inspecting&&reorderCapability&&m.type==='reorderProposal'){
+      const p=m.payload;
+      if(anchor&&P.validAnchor(p?.anchor)&&JSON.stringify(p.anchor)===JSON.stringify(anchor)&&
+        P.validReorder(p.group)&&JSON.stringify(p.group)===JSON.stringify(reorderGroup)&&
+        P.reorderTarget(p.group,anchor.id,p.direction)&&!patchRequest&&!stale){
+        reorderProposal=p;
+        const ids=p.group.children.map(a=>a.id),i=ids.indexOf(anchor.id),j=i+p.direction;
+        [ids[i],ids[j]]=[ids[j],ids[i]];
+        $('reorder-editor').open=true;$('reorder-status').textContent='Proposed source order: '+ids.join(' → ');sourceControls();
+      }
+    }
     else if(connected && inspecting && layoutCapability && m.type==='layoutProposal'){
       const p=m.payload;
       if(anchor&&P.validAnchor(p?.anchor)&&anchor.id===p.anchor.id&&anchor.tag===p.anchor.tag&&anchor.revision===p.anchor.revision&&
@@ -142,6 +163,15 @@ for(const button of layoutButtons)button.addEventListener('click',()=>{
   if(button.disabled)return;
   const snap=Number($('layout-step').value);
   send('layoutNudge',{anchor,runtimeInline:inlineStyle,axis:button.dataset.axis,snap,delta:Number(button.dataset.sign)*snap});
+});
+for(const [id,direction] of [['reorder-prev',-1],['reorder-next',1]]){
+  $(id).addEventListener('click',()=>{if(!$(id).disabled){reorderProposal=null;sourceControls();send('reorderRequest',{anchor,direction});}});
+}
+$('reorder-cancel').addEventListener('click',()=>{reorderProposal=null;$('reorder-status').textContent='Reorder cancelled.';sourceControls();});
+$('reorder-apply').addEventListener('click',()=>{
+  if($('reorder-apply').disabled)return;
+  const proposal=reorderProposal;reorderProposal=null;patchRequest=requestId();sourceControls();
+  vscode.postMessage({type:'reorder',requestId:patchRequest,...proposal});
 });
 devices.forEach(b=>b.addEventListener('click',()=>selectDevice(b.dataset.device)));
 window.addEventListener('message',e=>{

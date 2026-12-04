@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.6.0. Adds constrained layout handles, directional nudges and resize proposals to the existing HTML preview and source editing workflow. Semantic Flex/Grid reordering, component insertion and agent tools remain planned.
+> Development preview — v0.7.0. Adds guarded adjacent sibling reordering to the existing HTML preview and editing workflow. Component insertion, arbitrary drag-and-drop reorder and agent tools remain planned.
 
 ## Run from source
 
@@ -70,6 +70,10 @@ Supported properties include foreground/background color, width/height, font siz
 Select an instrumented element in Inspect mode. Square handles at the right/bottom adjust width/height; circular handles at the left/top move an explicitly relative element along one axis. Drag a handle or use the buttons under **Layout adjustments**. Hold Shift during a drag to snap the delta to 8 px. Each gesture produces one temporary CSS proposal; review it in Edit inline style and choose Apply to source, then save. Reset or change selection to discard the temporary effect. Each new gesture replaces the previous uncommitted proposal rather than accumulating multiple properties.
 
 Try the demo's Explore button (explicit relative positioning), or the headline for resize. Flex/Grid children, transformed ancestry and other ambiguous contexts are intentionally excluded. This is a constrained single-axis layout editor, not general drag-and-drop or framework-aware reordering. See [Layout Intelligence](docs/layout-intelligence.md).
+
+## Semantic reordering
+
+In the demo, select a card in the Grid container and expand **Sibling order**. Choose Move earlier/later to inspect the proposed source order, then Apply reorder and confirm. Save to refresh. This swaps the exact adjacent HTML subtrees without changing CSS or positioning. The container must opt in via `data-renderfacet-reorder="true"`; all direct children need unique anchors. No temporary DOM reparenting or live drag sorting yet. See [Semantic Reordering](docs/semantic-reordering.md).
 
 ## Development history
 

@@ -53,3 +53,11 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification: 7 changed/new JavaScript files parsed successfully. 5 independent test cases (three new layout-policy plus two prior style-policy) executed using the actual test files and shared protocol in a JavaScript harness. Local Node v22.16.0 available, GitHub DNS lookup failed and parse5 was not installed; full dependency-based suite and VS Code host/browser tests not run.
 - Limits: no semantic Flex/Grid reorder, multi-axis commits, responsive unit preservation or general component drag/drop. Runtime preview and pointer capture need manual verification.
 - Next: test the host and dependency suite; develop semantic sibling reorder and then component insertion, retaining revision checks.
+
+## 2026-12-04 — 008 | v0.7.0 | Semantic Reordering
+- Goal: safe adjacent source-order edits for static Flex/Grid sibling groups.
+- Work: shared group validation and adjacent target policy, runtime layout eligibility and proposals, Sibling order controls, parse5-backed subtree swap engine, guarded host transaction, opt-in Grid fixture, two policy tests, five parser-dependent tests and documentation.
+- Decision: explicit opt-in, same parent only, unique anchored children, natural source order, exact subtree ranges and whitespace-only separators; no DOM reparenting or CSS order override. Refuse mismatched/ambiguous groups. Buttons generate a textual order proposal before native confirmation and source save.
+- Verification: 8 changed/new JavaScript files parsed successfully; 7 independent policy cases (two new reorder, three layout, two style) executed in a JavaScript harness using actual test files. Parser-dependent suite and VS Code graphical host/browser tests not executed in this iteration.
+- Limits: adjacent earlier/later only, not pointer-based reorder or arbitrary Flex/Grid geometry, no cross-parent moves. Application-specific semantics cannot be inferred from CSS alone.
+- Next: verify dependency and host tests; build Component Atlas with safe insertion templates and then drag target selection.

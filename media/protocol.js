@@ -58,14 +58,24 @@
       typeof a.tag === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(a.tag) &&
       typeof a.revision === 'string' && /^[a-f0-9]{64}$/.test(a.revision);
   }
+  function validReorder(r){
+    return !!r&&validAnchor(r.parent)&&Array.isArray(r.children)&&r.children.length>=2&&r.children.length<=64&&
+      r.children.every(a=>validAnchor(a)&&a.revision===r.parent.revision&&a.id!==r.parent.id)&&
+      new Set(r.children.map(a=>a.id)).size===r.children.length;
+  }
+  function reorderTarget(r,id,direction){
+    if(!validReorder(r)||typeof id!=='string'||![-1,1].includes(direction))return null;
+    const index=r.children.findIndex(a=>a.id===id);
+    return index>=0?r.children[index+direction]||null:null;
+  }
   function validSnapshot(s) {
     return !!s && typeof s === 'object' && typeof s.tag === 'string' && s.tag.length <= 128 &&
       typeof s.selector === 'string' && s.selector.length <= 1024 &&
       Array.isArray(s.ancestors) && s.ancestors.length <= 24 &&
       s.ancestors.every(v=>typeof v === 'string' && v.length <= 256) &&
       !!s.rect && ['x','y','width','height'].every(k=>Number.isFinite(s.rect[k])) &&
-      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && (s.editableText == null || (typeof s.editableText === 'string' && s.editableText.length <= 1000)) && (s.inlineStyle == null || (typeof s.inlineStyle === 'string' && s.inlineStyle.length <= 8192)) && (s.styleEditable == null || typeof s.styleEditable === 'boolean') && (s.layoutAxes == null || validLayoutAxes(s.layoutAxes)) && !!s.styles &&
+      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && (s.editableText == null || (typeof s.editableText === 'string' && s.editableText.length <= 1000)) && (s.inlineStyle == null || (typeof s.inlineStyle === 'string' && s.inlineStyle.length <= 8192)) && (s.styleEditable == null || typeof s.styleEditable === 'boolean') && (s.layoutAxes == null || validLayoutAxes(s.layoutAxes)) && (s.reorder == null || validReorder(s.reorder)) && !!s.styles &&
       STYLE_KEYS.every(k=>typeof s.styles[k] === 'string' && s.styles[k].length <= 4096);
   }
-  return Object.freeze({VERSION,STYLE_KEYS,EDITABLE_STYLES,normalizeStyle,LAYOUT_AXES,layoutProposal,validLayoutAxes,validToken,isEditorOrigin,envelope,matches,validAnchor,validSnapshot});
+  return Object.freeze({VERSION,STYLE_KEYS,EDITABLE_STYLES,normalizeStyle,LAYOUT_AXES,layoutProposal,validLayoutAxes,validToken,isEditorOrigin,envelope,matches,validAnchor,validReorder,reorderTarget,validSnapshot});
 });

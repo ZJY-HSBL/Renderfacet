@@ -5,6 +5,7 @@ const path=require('node:path');
 const {isWithin,resolveHtml,validAnchor}=require('./source-graph');
 const {inspectText,planTextPatch,matchesPatch}=require('./patch-engine');
 const {planStylePatch}=require('./style-engine');
+const {planReorder}=require('./reorder-engine');
 const {revision}=require('./source-graph');
 const reasons={
   'invalid-anchor':'No valid versioned source anchor.',
@@ -21,7 +22,10 @@ const reasons={
   'invalid-style':'Unsupported CSS value. Use a listed property and a simple numeric value or hex color.',
   'unsupported-style':'This element or existing inline declaration is outside the safe style-editing scope.',
   'runtime-style-mismatch':'Inline style differs from source. Reload or cancel the temporary preview.',
-  'style-conflict':'A duplicate or overlapping CSS declaration requires manual editing.'
+  'style-conflict':'A duplicate or overlapping CSS declaration requires manual editing.',
+  'invalid-reorder':'Invalid adjacent reorder request.',
+  'unsupported-reorder':'Source group is not an eligible explicitly opted-in static container.',
+  'reorder-mismatch':'Runtime sibling order differs from the source.'
 };
 async function validateFile(uri){
   if(!vscode.workspace.isTrusted || !uri || uri.scheme!=='file')throw Error('Select a local HTML file in a trusted workspace.');
@@ -46,11 +50,11 @@ function createSourceController(view){
     dispose(){disposed=true;generation++;},
     isBoundDocument(doc){return !!bound&&doc.uri.toString()===bound.toString();},
     async handle(msg){
-      if(!['bindSource','revealSource','editText','editStyle'].includes(msg.type))return false;
+      if(!['bindSource','revealSource','editText','editStyle','reorder'].includes(msg.type))return false;
       const requestId=msg.requestId;
       if(typeof requestId!=='string'||!/^[a-z0-9-]{1,80}$/i.test(requestId))return true;
       const id=++generation;
-      const responseType=msg.type==='bindSource'?'sourceBinding':['editText','editStyle'].includes(msg.type)?'patchResult':'sourceResult';
+      const responseType=msg.type==='bindSource'?'sourceBinding':['editText','editStyle','reorder'].includes(msg.type)?'patchResult':'sourceResult';
       try{
         if(msg.type==='bindSource'){
           const choice=await vscode.window.showOpenDialog({canSelectMany:false,canSelectFiles:true,canSelectFolders:false,
@@ -69,6 +73,22 @@ function createSourceController(view){
           const doc=await vscode.workspace.openTextDocument(uri);
           const version=doc.version, text=doc.getText();
           if(text.length>2*1024*1024)throw Error('Source document exceeds the size limit.');
+          if(msg.type==='reorder'){
+            const patch=planReorder(text,msg.anchor,msg.group,msg.direction);
+            if(!patch.ok)throw Error(reasons[patch.reason]||'Cannot reorder source.');
+            const confirmed=await vscode.window.showWarningMessage('Swap adjacent HTML siblings in '+vscode.workspace.asRelativePath(uri)+'?',{modal:true,detail:patch.moved+' ↔ '+patch.target+'\nSource order changes; CSS is unchanged. Review and save the document.'},'Apply');
+            if(disposed||id!==generation)return true;
+            if(confirmed!=='Apply'){await reply('patchResult',requestId,{ok:false,cancelled:true,message:'No changes applied.'});return true;}
+            const checked=await validateFile(bound);
+            if(disposed||id!==generation)return true;
+            if(checked.fsPath!==uri.fsPath||doc.isClosed||doc.version!==version||!matchesPatch(doc.getText(),patch,msg.anchor.revision))throw Error('Source changed while editing. Reload and select again.');
+            const edit=new vscode.WorkspaceEdit();
+            edit.replace(uri,new vscode.Range(doc.positionAt(patch.start),doc.positionAt(patch.end)),patch.replacement);
+            if(!await vscode.workspace.applyEdit(edit))throw Error('VS Code rejected the edit.');
+            if(revision(doc.getText())!==patch.afterRevision)throw Error('Source changed concurrently. Review the document before saving.');
+            await reply('patchResult',requestId,{ok:true,message:'Sibling order changed in source. Save to refresh; native Undo can revert.'});
+            return true;
+          }
           if(msg.type==='editStyle'){
             if(msg.runtimeInline!==null&&typeof msg.runtimeInline!=='string')throw Error('Invalid inline style snapshot.');
             const patch=planStylePatch(text,msg.anchor,msg.runtimeInline,msg.property,msg.value);
