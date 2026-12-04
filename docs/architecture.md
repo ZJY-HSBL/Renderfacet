@@ -16,7 +16,7 @@ Initial implementation: explicit development-only instrumentation provides eleme
 
 ## Phase 2 — Source Graph and Patch Engine
 
-Initial HTML implementation: explicit unique runtime anchors, user-bound HTML source, SHA-256 revision checks and parser-derived opening-tag ranges. See [Source Graph](source-graph.md). React/TSX and source patching remain planned. Map instrumented JSX/HTML nodes to versioned source ranges. Initially support static JSX and HTML, literal text and explicit style declarations. Dynamic or ambiguous nodes are read-only. Apply narrow WorkspaceEdit changes, reject stale document versions, preserve untouched code and test undo. Do not rely on undocumented framework internals.
+Initial HTML implementation: explicit unique runtime anchors, user-bound HTML source, SHA-256 revision checks and parser-derived opening-tag ranges. See [Source Graph](source-graph.md). React/TSX remains planned. Static HTML text patches now use a validated minimal range, explicit confirmation, WorkspaceEdit and save-triggered preview reload; see [Patch Engine](patch-engine.md). Map instrumented JSX/HTML nodes to versioned source ranges. Initially support static JSX and HTML, literal text and explicit style declarations. Dynamic or ambiguous nodes are read-only. Apply narrow WorkspaceEdit changes, reject stale document versions, preserve untouched code and test undo. Do not rely on undocumented framework internals.
 
 ## Phase 3 — Layout Intelligence and Component Atlas
 

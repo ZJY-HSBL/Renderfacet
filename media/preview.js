@@ -6,9 +6,14 @@ const devices=Array.from(document.querySelectorAll('[data-device]'));
 const saved=vscode.getState() || {};
 let device=['fluid','tablet','phone'].includes(saved.device)?saved.device:'fluid';
 let current='', port, token, timer, connected=false, inspecting=false;
-let anchor=null,boundLabel='',bindingRequest='',sourceRequest='',serial=0;
+let anchor=null,boundLabel='',bindingRequest='',sourceRequest='',patchRequest='',runtimeText=null,serial=0,stale=false;
 const requestId=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
-function sourceControls(){ $('reveal-source').disabled=!anchor||!boundLabel||!!sourceRequest; }
+function sourceControls(){
+  const busy=!!sourceRequest||!!patchRequest||!!bindingRequest;
+  $('reveal-source').disabled=!anchor||!boundLabel||busy||stale;
+  $('edit-text').disabled=!anchor||!boundLabel||runtimeText===null||busy||stale;
+  $('bind-source').disabled=!!bindingRequest||!!patchRequest;
+}
 function selectDevice(value){
   device=value; stage.dataset.device=value;
   devices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.device===value)));
@@ -19,7 +24,7 @@ function send(type,payload){if(port && connected)port.postMessage(P.envelope(typ
 function clearSelection(){
   $('selection').hidden=true; $('element').textContent=''; $('hierarchy').textContent='';
   $('bounds').textContent=''; $('styles').replaceChildren();
-  anchor=null;sourceRequest='';$('source-status').textContent='No versioned source anchor';sourceControls();
+  anchor=null;runtimeText=null;sourceRequest='';$('source-status').textContent='No versioned source anchor';sourceControls();
 }
 function setControls(){
   $('inspect').disabled=!connected;
@@ -37,6 +42,7 @@ function resetBridge(){
 function display(s){
   if(!P.validSnapshot(s))return;
   const next=s.source||null;
+  runtimeText=typeof s.editableText==='string'?s.editableText:null;
   if(JSON.stringify(next)!==JSON.stringify(anchor)){
     anchor=next;sourceRequest='';
     $('source-status').textContent=anchor?'Anchor: '+anchor.id:'No unique versioned source anchor';
@@ -82,14 +88,20 @@ $('inspect').addEventListener('click',()=>send('setMode',{inspecting:true}));
 $('preview-mode').addEventListener('click',()=>send('setMode',{inspecting:false}));
 $('clear').addEventListener('click',()=>send('clear'));
 $('bind-source').addEventListener('click',()=>{
-  bindingRequest=requestId();$('bind-source').disabled=true;
+  if(patchRequest||bindingRequest)return;
+  bindingRequest=requestId();sourceControls();
   vscode.postMessage({type:'bindSource',requestId:bindingRequest});
 });
 $('reveal-source').addEventListener('click',()=>{
-  if(!anchor||!boundLabel||sourceRequest)return;
+  if(!anchor||!boundLabel||sourceRequest||patchRequest||bindingRequest||stale)return;
   sourceRequest=requestId();sourceControls();
   $('source-status').textContent='Resolving '+anchor.id+'…';
   vscode.postMessage({type:'revealSource',requestId:sourceRequest,anchor});
+});
+$('edit-text').addEventListener('click',()=>{
+  if(!anchor||!boundLabel||runtimeText===null||patchRequest||sourceRequest||bindingRequest||stale)return;
+  patchRequest=requestId();sourceControls();
+  vscode.postMessage({type:'editText',requestId:patchRequest,anchor,runtimeText});
 });
 devices.forEach(b=>b.addEventListener('click',()=>selectDevice(b.dataset.device)));
 window.addEventListener('message',e=>{
@@ -102,10 +114,15 @@ window.addEventListener('message',e=>{
     try{
       const url=new URL(m.url);
       if(!['http:','https:'].includes(url.protocol)||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password)return;
-      resetBridge();current=url.href;input.value=current;frame.hidden=false;$('empty').hidden=true;
+      resetBridge();stale=false;current=url.href;input.value=current;frame.hidden=false;$('empty').hidden=true;
       status.textContent='Opening '+current;frame.src=current;
       vscode.setState({url:current,device});reportSize();
     }catch{status.textContent='Invalid preview URL.';}
+  }else if(m.type==='patchResult' && patchRequest && m.requestId===patchRequest){
+    patchRequest='';if(m.ok)stale=true;
+    status.textContent=String(m.message);sourceControls();
+  }else if(m.type==='boundSourceSaved'){
+    if(current&&!patchRequest){status.textContent='Source saved · refreshing preview.';navigate(current);}
   }else if(m.type==='sourceBinding' && m.requestId===bindingRequest){
     bindingRequest='';$('bind-source').disabled=false;
     boundLabel=typeof m.label==='string'?m.label:'';

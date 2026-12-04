@@ -13,7 +13,7 @@ function isWithin(root,file) {
   const rel=path.relative(root,file);
   return !!rel && rel!=='..' && !rel.startsWith('..'+path.sep) && !path.isAbsolute(rel);
 }
-function resolveHtml(text,anchor) {
+function resolveHtmlNode(text,anchor) {
   if(!validAnchor(anchor)) return {ok:false,reason:'invalid-anchor'};
   if(revision(text)!==anchor.revision) return {ok:false,reason:'stale-source'};
   const ast=parse(text,{sourceCodeLocationInfo:true}), hits=[];
@@ -32,6 +32,12 @@ function resolveHtml(text,anchor) {
     return {ok:false,reason:'no-source-range'};
   // Offsets are UTF-16 indices, compatible with VS Code TextDocument.positionAt.
   return {ok:true,start:loc.startTag.startOffset,end:loc.startTag.endOffset,
-    marker:anchor.id,revision:anchor.revision,tag:anchor.tag};
+    marker:anchor.id,revision:anchor.revision,tag:anchor.tag,node};
 }
-module.exports={revision,validAnchor,isWithin,resolveHtml};
+function resolveHtml(text,anchor){
+  const result=resolveHtmlNode(text,anchor);
+  if(!result.ok)return result;
+  const {node,...range}=result;
+  return range;
+}
+module.exports={revision,validAnchor,isWithin,resolveHtml,resolveHtmlNode};

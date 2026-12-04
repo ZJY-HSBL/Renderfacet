@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.3.0. Live preview, opt-in Runtime Lens, and explicit version-checked HTML source navigation. Visual editing and agent tools are not implemented yet.
+> Development preview — v0.4.0. Live preview, Runtime Lens, explicit HTML source navigation and transactional static text editing. Drag-and-drop, style editing and agent tools are not implemented yet.
 
 ## Run from source
 
@@ -27,7 +27,7 @@ npm run demo
 
 Open the repository in VS Code and press F5 to launch the Extension Development Host. Open the command palette and run **Renderfacet: Open Live Preview**. Enter `http://127.0.0.1:5173` and click Open.
 
-For your own project, start its development server in the terminal, then enter its local URL. Drag the preview tab to another editor group and resize it using native VS Code split handles. Use Fluid, Tablet or Phone to change the viewport. HMR is provided by the target development server; the bundled static demo requires manual reload after edits.
+For your own project, start its development server in the terminal, then enter its local URL. Drag the preview tab to another editor group and resize it using native VS Code split handles. Use Fluid, Tablet or Phone to change the viewport. HMR is provided by the target development server; the bound HTML file triggers preview reload when saved.
 
 ## Current scope
 
@@ -45,13 +45,23 @@ Some applications refuse framing via CSP or X-Frame-Options. Remote development,
 
 Start the bundled demo using `npm run demo`, open it in Renderfacet, and select **Inspect** when Lens reports connected. Hover or click an element to examine its bounds, ancestor path and computed styles. Switch to **Preview** to interact with the app normally.
 
-For other local projects, serve `media/protocol.js` and `runtime/lens.js` as development-only assets and load them in that order in the page, after the document element exists. Remove them from production builds. This is explicit opt-in instrumentation, not automatic framework integration. It does not read cross-origin iframe DOM directly or edit source. Uninstrumented nodes cannot be mapped. The preview URL must match the instrumented page origin. See [protocol details](docs/runtime-lens.md).
+For other local projects, serve `media/protocol.js` and `runtime/lens.js` as development-only assets and load them in that order in the page, after the document element exists. Remove them from production builds. This is explicit opt-in instrumentation, not automatic framework integration. It does not read cross-origin iframe DOM directly. Source changes are performed by the extension host after validation and user confirmation. Uninstrumented nodes cannot be mapped. The preview URL must match the instrumented page origin. See [protocol details](docs/runtime-lens.md).
 
 ## Source Graph — HTML
 
 In the bundled demo, click **Bind source** and select `examples/index.html` in the open workspace. Enter Inspect mode, select a marked element (for example the headline), then click **Go to source**. Renderfacet verifies the running document revision, the unique source marker and the HTML tag before navigating to the opening tag in the editor. Save and reload after source edits; stale mappings are refused.
 
-Custom projects need explicit markers and a development adapter that supplies the SHA-256 revision of the exact source text. See [Source Graph](docs/source-graph.md). React/TSX, CSS-rule mapping and source edits are not supported yet.
+Custom projects need explicit markers and a development adapter that supplies the SHA-256 revision of the exact source text. See [Source Graph](docs/source-graph.md). React/TSX and CSS-rule mapping are not supported yet.
+
+## Patch Engine — static text
+
+With the demo running, bind `examples/index.html`, select the headline or a card in Inspect mode and click **Edit text**. Enter replacement text, review the native confirmation dialog and apply. The extension makes a narrow WorkspaceEdit without saving automatically. Save the document to reload the preview. Native VS Code Undo is intended to revert the edit; verify this in the Extension Development Host.
+
+Only single-line literal text in explicitly marked supported HTML elements is editable. Nested markup, dynamic content, stale revisions and ambiguous anchors are refused. See [Patch Engine](docs/patch-engine.md).
+
+## Development history
+
+Every development iteration records its scope, implementation, verification, limitations and next steps in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md). See [AGENTS.md](AGENTS.md) for contributor and coding-agent rules.
 
 ## Roadmap
 

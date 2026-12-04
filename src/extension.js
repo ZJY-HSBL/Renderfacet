@@ -20,13 +20,16 @@ function activate(context) {
     );
     panel = view;
     const source = createSourceController(view);
+    const saved = vscode.workspace.onDidSaveTextDocument(doc=>{
+      if(source.isBoundDocument(doc))void view.webview.postMessage({type:'boundSourceSaved'});
+    });
     const nonce = crypto.randomBytes(24).toString('hex');
     const script = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.js'));
     const css = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.css'));
     const logo = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'logo.svg'));
     const protocol = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'protocol.js'));
     view.webview.html = html(view.webview.cspSource, nonce, script, css, logo, protocol);
-    view.onDidDispose(() => { source.dispose(); if (panel === view) panel = undefined; }, null, context.subscriptions);
+    view.onDidDispose(() => { saved.dispose(); source.dispose(); if (panel === view) panel = undefined; }, null, context.subscriptions);
     view.webview.onDidReceiveMessage(async msg => {
       if (!msg || typeof msg !== 'object') return;
       if (await source.handle(msg)) return;
@@ -57,7 +60,7 @@ function html(source, nonce, script, css, logo, protocol) {
 <div class="modebar" aria-label="Interaction mode"><button id="preview-mode" aria-pressed="true">Preview</button><button id="inspect" aria-pressed="false" disabled>Inspect</button><button id="clear" disabled>Clear</button><button id="bind-source">Bind source</button><span id="connection">Preview only</span></div>
 <div id="source-binding" aria-live="polite">No HTML source bound</div>
 <main id="stage"><div id="empty">Open a running local development server.<br>Use the VS Code terminal to start your project.</div><iframe id="preview" title="Application preview" sandbox="allow-scripts allow-same-origin allow-forms" hidden></iframe></main>
-<section id="selection" hidden aria-label="Element inspector"><h2 id="element"></h2><p id="hierarchy"></p><p id="bounds"></p><div class="source-row"><span id="source-status">No versioned source anchor</span><button id="reveal-source" disabled>Go to source</button></div><details open><summary>Computed styles</summary><dl id="styles"></dl></details></section>
+<section id="selection" hidden aria-label="Element inspector"><h2 id="element"></h2><p id="hierarchy"></p><p id="bounds"></p><div class="source-row"><span id="source-status">No versioned source anchor</span><button id="reveal-source" disabled>Go to source</button><button id="edit-text" disabled>Edit text</button></div><details open><summary>Computed styles</summary><dl id="styles"></dl></details></section>
 <footer id="status" role="status">Ready · start a local server to begin.</footer>
 <script nonce="${nonce}" src="${protocol}"></script><script nonce="${nonce}" src="${script}"></script></body></html>`;
 }

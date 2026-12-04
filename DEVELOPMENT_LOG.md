@@ -1,0 +1,39 @@
+# Development log
+
+Chronological record. Earlier entries are reconstructed from repository commits and prior development reports, not contemporaneous test evidence.
+
+## 2026-12-04 — 001 | v0.1.0 | Bootstrap
+- Commit: [193bcf2](https://github.com/ZJY-HSBL/Renderfacet/commit/193bcf243d64580a7ababdf79ed1f7420758e2b4)
+- Goal: non-invasive VS Code preview panel.
+- Work: extension entry, local URL validation, iframe preview, viewport presets, sample server, URL tests, architecture docs.
+- Verification: remote commit confirmed; unit tests and extension host not executed.
+- Decision/limit: local trusted workspace, no visual edits, HMR delegated to target server.
+- Next: runtime inspection.
+
+## 2026-12-04 — 002 | Brand identity
+- Commit: [06bb034](https://github.com/ZJY-HSBL/Renderfacet/commit/06bb03408c9782529606769d15d0ecd187a5f2d0)
+- Work: original monochrome cube SVG, PNG icon, README, manifest and panel branding.
+- Verification: remote commit and PNG signature checked; visual rendering not verified.
+- Next: Runtime Lens.
+
+## 2026-12-04 — 003 | v0.2.0 | Runtime Lens
+- Commit: [25fa207](https://github.com/ZJY-HSBL/Renderfacet/commit/25fa207085a0248fee5ba0a785b343c5107950b9)
+- Work: opt-in probe, versioned MessageChannel, hover/selection overlays, bounds, computed styles, Preview/Inspect modes and protocol tests.
+- Verification: remote files confirmed; browser/extension-host execution not verified.
+- Decision/limit: explicit dev instrumentation instead of cross-origin DOM reads.
+- Next: source mapping.
+
+## 2026-12-04 — 004 | v0.3.0 | Source Graph
+- Commit: [78b8c96](https://github.com/ZJY-HSBL/Renderfacet/commit/78b8c964f121c62ea09cf42d5a1b4f3254984fb9)
+- Work: parse5 mapping, unique HTML anchors, SHA-256 revision, workspace containment, source navigation and tests.
+- Verification: eight JavaScript files passed syntax parsing; dependency-based tests and host not executed.
+- Limit: explicit HTML source binding, no automatic framework adapter.
+- Next: safe source patch.
+
+## 2026-12-04 — 005 | v0.4.0 | Patch Engine — static text
+- Goal: first source-writing visual workflow and permanent iteration log.
+- Work: src/patch-engine.js, source-controller, runtime snapshot, preview Edit text action, save-triggered reload, five patch test cases, contributor rules and docs.
+- Decision: require exact static runtime/source text match, explicit confirmation, escaped text and parser round-trip; keep edits unsaved for review, use native VS Code undo. No arbitrary HTML injection or whole-file rewrite.
+- Verification: syntax checked before commit using JavaScript parser; npm dependency tests and graphical extension host not run in this iteration. No runtime success claim.
+- Limits: marked static HTML only, non-atomic external-editor conflict window, no CSS or drag/resize yet.
+- Next: execute test suite in dependency-enabled environment; verify host workflow; implement safe style patches, then semantic drag/resize.

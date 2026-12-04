@@ -33,6 +33,12 @@
     if(document.querySelectorAll('[data-renderfacet-id="'+CSS.escape(id)+'"]').length!==1)return null;
     return anchor;
   }
+  function editableText(el){
+    if(!/^(h[1-6]|p|span|div|a|button|label|li|strong|em|small|b|i|td|th|article|header|footer)$/.test(el.localName)||
+      el.isContentEditable||el.childNodes.length!==1||el.firstChild.nodeType!==Node.TEXT_NODE)return null;
+    const value=el.firstChild.nodeValue;
+    return typeof value==='string'&&value.length<=1000&&!/[\r\n\u0000-\u001f\u007f]/.test(value)?value:null;
+  }
   function snapshot(el) {
     const ancestors=[], segments=[];
     let node=el;
@@ -46,7 +52,7 @@
     const r=el.getBoundingClientRect(), computed=getComputedStyle(el), styles={};
     for(const key of P.STYLE_KEYS) styles[key]=String(computed[key] || '').slice(0,4096);
     return {tag:(el.localName || 'element').slice(0,128),selector:segments.join(' > ').slice(0,1024),ancestors,
-      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el)};
+      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el),editableText:sourceAnchor(el)?editableText(el):null};
   }
   function send(type,payload) { if(port) port.postMessage(P.envelope(type,token,payload)); }
   function schedule(update=false) {

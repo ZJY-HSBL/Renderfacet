@@ -29,7 +29,7 @@
       Array.isArray(s.ancestors) && s.ancestors.length <= 24 &&
       s.ancestors.every(v=>typeof v === 'string' && v.length <= 256) &&
       !!s.rect && ['x','y','width','height'].every(k=>Number.isFinite(s.rect[k])) &&
-      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && !!s.styles &&
+      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && (s.editableText == null || (typeof s.editableText === 'string' && s.editableText.length <= 1000)) && !!s.styles &&
       STYLE_KEYS.every(k=>typeof s.styles[k] === 'string' && s.styles[k].length <= 4096);
   }
   return Object.freeze({VERSION,STYLE_KEYS,validToken,isEditorOrigin,envelope,matches,validAnchor,validSnapshot});
