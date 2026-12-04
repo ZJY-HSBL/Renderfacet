@@ -93,3 +93,12 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification: changed JavaScript files parsed successfully; complete 46-test suite and publication must be verified by CI.
 - Limits: no changes to graphical host test status or insertion scope.
 - Next: confirm CI and release; package VSIX and implement extension-host/browser acceptance tests before broader framework support.
+
+## 2026-12-04 — 013 | v0.9.0 | Distribution and host quality gate
+- Prior release verification: v0.8.1 CI [47358258613](https://github.com/ZJY-HSBL/Renderfacet/actions/runs/47358258613) passed 46/46 tests and published [v0.8.1](https://github.com/ZJY-HSBL/Renderfacet/releases/tag/v0.8.1).
+- Goal: produce a usable downloadable VSIX rather than source-only releases and verify activation in a real extension host.
+- Work: VSCE packaging, archive validation, SHA-256, artifact handoff to separate publishing job, packaged host smoke test (activation, command registration, singleton panel, close/reopen), isolated workspace, docs and install instructions. Original SVG retained; README uses existing PNG mark to avoid SVG restrictions in VSIX packaging.
+- Decision: VS Code 1.90.2 baseline, Ubuntu 22.04 with Xvfb, dev-only tool dependencies, exact tested archive passed to publishing job. No stable or Marketplace label.
+- Verification: changed JS/CJS syntax parsed before commit; complete CI, package and real host test pending at commit time.
+- Limits: full webview/browser interaction, cross-platform matrix, screenshots, lockfile and React/Vite integration remain pending. Smoke is not complete E2E.
+- Next: verify packaging and release, fix failures if any, build automated browser interaction tests and framework instrumentation.

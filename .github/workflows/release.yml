@@ -6,7 +6,8 @@ on:
     paths:
       - package.json
       - .github/workflows/release.yml
-      - scripts/release-notes.js
+      - scripts/**
+      - host-tests/**
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,8 @@ concurrency:
 jobs:
   verify:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -35,6 +37,29 @@ jobs:
       - name: Validate version and notes
         id: version
         run: node scripts/release-notes.js --validate
+      - name: Package VSIX
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          npm run package -- --out "dist/renderfacet-$VERSION.vsix"
+          python3 scripts/verify-vsix.py "dist/renderfacet-$VERSION.vsix" "$VERSION"
+          unzip -q "dist/renderfacet-$VERSION.vsix" -d "$RUNNER_TEMP/renderfacet-unpacked"
+          (cd dist && sha256sum "renderfacet-$VERSION.vsix" > SHA256SUMS.txt)
+      - name: VS Code packaged extension smoke test
+        env:
+          RENDERFACET_EXTENSION_PATH: ${{ runner.temp }}/renderfacet-unpacked/extension
+        run: xvfb-run -a npm run test:host
+      - name: Retain verified distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderfacet-distribution
+          path: |
+            dist/*.vsix
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
 
   publish:
     needs: verify
@@ -48,7 +73,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Create development prerelease
+      - uses: actions/download-artifact@v4
+        with:
+          name: renderfacet-distribution
+          path: dist
+      - name: Create development prerelease with verified VSIX
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -65,5 +94,7 @@ jobs:
             echo "Existing tag without verified release; refusing to reuse it."
             exit 1
           fi
+          (cd dist && sha256sum -c SHA256SUMS.txt)
           node scripts/release-notes.js --notes > "$RUNNER_TEMP/renderfacet-release.md"
-          gh release create "$tag" --target "$TARGET_SHA" --title "Renderfacet $tag" --prerelease --notes-file "$RUNNER_TEMP/renderfacet-release.md"
+          gh release create "$tag" "dist/renderfacet-$VERSION.vsix" "dist/SHA256SUMS.txt" --target "$TARGET_SHA" --title "Renderfacet $tag" --prerelease --notes-file "$RUNNER_TEMP/renderfacet-release.md"
+          gh release view "$tag" --json tagName,isPrerelease,assets,url

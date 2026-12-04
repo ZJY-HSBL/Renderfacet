@@ -2,7 +2,7 @@
   "name": "renderfacet",
   "displayName": "Renderfacet",
   "description": "A source-first visual development layer for VS Code.",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "publisher": "zjy-hsbl",
   "license": "MIT",
   "engines": {
@@ -50,12 +50,18 @@
     }
   },
   "scripts": {
-    "test": "node --test",
-    "check": "node --check src/extension.js && node --check src/preview.js && node --check media/preview.js && node --check media/protocol.js && node --check runtime/lens.js && node --check examples/server.js && node --check src/source-graph.js && node --check src/source-controller.js && node --check src/patch-engine.js && node --check src/style-engine.js && node --check src/reorder-engine.js && node --check src/component-atlas.js && node --check scripts/release-notes.js",
-    "demo": "node examples/server.js"
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/extension.js && node --check src/preview.js && node --check media/preview.js && node --check media/protocol.js && node --check runtime/lens.js && node --check examples/server.js && node --check src/source-graph.js && node --check src/source-controller.js && node --check src/patch-engine.js && node --check src/style-engine.js && node --check src/reorder-engine.js && node --check src/component-atlas.js && node --check scripts/release-notes.js && node --check scripts/run-host.cjs && node --check host-tests/suite.cjs",
+    "demo": "node examples/server.js",
+    "package": "vsce package --githubBranch main",
+    "test:host": "node scripts/run-host.cjs"
   },
   "icon": "media/icon.png",
   "dependencies": {
     "parse5": "7.2.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "3.6.0",
+    "@vscode/test-electron": "2.5.2"
   }
 }

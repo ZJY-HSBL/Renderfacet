@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="media/logo.svg" alt="Renderfacet logo" width="96" height="96">
+<img src="media/icon.png" alt="Renderfacet logo" width="96" height="96">
 
 # Renderfacet
 
@@ -10,11 +10,15 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.8.1. Adds Component Atlas: ten built-in HTML templates and guarded insertion into explicitly opted-in static containers. Arbitrary drag-and-drop insertion, framework discovery and agent tools remain planned.
+> Development preview — v0.9.0. Distribution pipeline for a verified VSIX, checksum and packaged extension-host smoke test; existing HTML editing features remain development-grade.
+
+## Install a development release
+
+Open [GitHub Releases](https://github.com/ZJY-HSBL/Renderfacet/releases) and choose a version with a VSIX asset. Download the VSIX and SHA256SUMS.txt, verify its SHA-256 (e.g. `sha256sum -c SHA256SUMS.txt` on Linux), then in VS Code run **Extensions: Install from VSIX...** or `code --install-extension renderfacet-0.9.0.vsix` (substitute the downloaded filename). Earlier releases are source-only. A release candidate appears only after CI succeeds. This is not a Marketplace listing.
 
 ## Run from source
 
-Requirements: desktop VS Code 1.90 or newer, Node.js 20 or newer.
+Requirements: desktop VS Code 1.90 or newer, Node.js 22 or newer for development and packaging.
 
 ```sh
 git clone https://github.com/ZJY-HSBL/Renderfacet.git
@@ -81,7 +85,7 @@ In the demo, enter Inspect mode, bind `examples/index.html`, and select the blan
 
 ## Releases
 
-[GitHub Releases](https://github.com/ZJY-HSBL/Renderfacet/releases) is the primary version distribution and milestone history. Completed development versions use immutable `v0.x.y` tags and prereleases. The release workflow runs syntax checks and Node tests before publishing source archives and release notes. It does not attach a VSIX or certify graphical host compatibility. See [release policy](docs/releases.md).
+[GitHub Releases](https://github.com/ZJY-HSBL/Renderfacet/releases) is the primary version distribution and milestone history. Completed development versions use immutable `v0.x.y` tags and prereleases. The release workflow runs syntax checks, Node tests, archive checks and a packaged extension-host smoke test before publishing source archives, release notes, VSIX and SHA-256 checksum. Full browser interaction and cross-platform compatibility are not certified. See [release policy](docs/releases.md).
 
 ## Development history
 

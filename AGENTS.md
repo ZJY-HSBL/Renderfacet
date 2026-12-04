@@ -9,3 +9,5 @@
 - Run npm run check and npm test when dependencies are available. Record actual command output/status; do not equate syntax validation with runtime verification.
 - Manage completed development versions through GitHub Releases. Every completed feature iteration must bump package.json (minor for features, patch for fixes), append a matching dated log entry, and commit them together. The development release workflow tests the exact main commit before creating an immutable v0.x.y prerelease. Do not overwrite published tags or releases; fixes require a new version.
 - Never claim a release was created until it is verified. Do not claim stable compatibility or publish stable releases without actual extension-host, browser and packaging verification. Do not bypass failed CI.
+
+- For v0.9.0 onward, distribution requires a verified VSIX, SHA-256, and packaged-extension host smoke test. Do not claim full browser or cross-platform coverage based on the smoke test alone.

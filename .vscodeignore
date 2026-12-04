@@ -3,3 +3,11 @@ test/**
 examples/**
 docs/**
 .gitignore
+.github/**
+host-tests/**
+scripts/**
+dist/**
+.vscode-test/**
+AGENTS.md
+DEVELOPMENT_LOG.md
+*.vsix
