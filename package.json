@@ -53,5 +53,6 @@
     "test": "node --test",
     "check": "node --check src/extension.js && node --check src/preview.js && node --check media/preview.js",
     "demo": "node examples/server.js"
-  }
+  },
+  "icon": "media/icon.png"
 }

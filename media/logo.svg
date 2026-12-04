@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" role="img" aria-label="Renderfacet">
+  <rect width="88" height="88" rx="16" fill="#111111"/>
+  <g transform="translate(12 12)">
+    <path d="M12 18 L32 7 L52 18 L52 42 L32 54 L12 42 Z" fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linejoin="round"/>
+    <path d="M12 18 L32 30 L52 18 M32 30 V54 M12 42 L32 30 L52 42 M32 7 V30" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M32 30 L52 18 V42 Z" fill="#ffffff" opacity=".85"/>
+  </g>
+</svg>

@@ -21,7 +21,8 @@ function activate(context) {
     const nonce = crypto.randomBytes(24).toString('hex');
     const script = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.js'));
     const css = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.css'));
-    view.webview.html = html(view.webview.cspSource, nonce, script, css);
+    const logo = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'logo.svg'));
+    view.webview.html = html(view.webview.cspSource, nonce, script, css, logo);
     view.onDidDispose(() => { if (panel === view) panel = undefined; }, null, context.subscriptions);
     view.webview.onDidReceiveMessage(async msg => {
       if (!msg || typeof msg !== 'object') return;
@@ -39,14 +40,14 @@ function activate(context) {
   }));
 }
 
-function html(source, nonce, script, css) {
+function html(source, nonce, script, css, logo) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${source}; script-src 'nonce-${nonce}'; frame-src http://localhost:* https://localhost:* http://127.0.0.1:* https://127.0.0.1:* http://[::1]:* https://[::1]:*;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${source}; img-src ${source}; script-src 'nonce-${nonce}'; frame-src http://localhost:* https://localhost:* http://127.0.0.1:* https://127.0.0.1:* http://[::1]:* https://[::1]:*;">
 <link rel="stylesheet" href="${css}"><title>Renderfacet</title></head>
 <body>
-<header><span class="wordmark">◈ renderfacet</span><span class="tag">LIVE PREVIEW</span></header>
+<header><span class="wordmark"><img src="${logo}" alt="" width="24" height="24"> renderfacet</span><span class="tag">LIVE PREVIEW</span></header>
 <form id="navigation"><label class="sr" for="url">Local development URL</label><input id="url" type="url" required spellcheck="false" placeholder="http://localhost:5173"><button type="submit">Open</button><button type="button" id="reload" title="Reload preview">↻</button></form>
 <nav aria-label="Viewport"><button data-device="fluid" aria-pressed="true">Fluid</button><button data-device="tablet" aria-pressed="false">Tablet</button><button data-device="phone" aria-pressed="false">Phone</button><span id="dimensions"></span></nav>
 <main id="stage"><div id="empty">Open a running local development server.<br>Use the VS Code terminal to start your project.</div><iframe id="preview" title="Application preview" sandbox="allow-scripts allow-same-origin allow-forms" hidden></iframe></main>

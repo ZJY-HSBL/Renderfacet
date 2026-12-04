@@ -1,6 +1,12 @@
+<div align="center">
+
+<img src="media/logo.svg" alt="Renderfacet logo" width="96" height="96">
+
 # Renderfacet
 
 **Design in the runtime. Build in the source.**
+
+</div>
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
