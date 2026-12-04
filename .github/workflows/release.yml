@@ -1,0 +1,69 @@
+name: Development release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - .github/workflows/release.yml
+      - scripts/release-notes.js
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renderfacet-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - name: Validate version and notes
+        id: version
+        run: node scripts/release-notes.js --validate
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create development prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            echo "Release already exists: $tag. Existing releases are immutable."
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags "https://github.com/$GH_REPO.git" "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Existing tag without verified release; refusing to reuse it."
+            exit 1
+          fi
+          node scripts/release-notes.js --notes > "$RUNNER_TEMP/renderfacet-release.md"
+          gh release create "$tag" --target "$TARGET_SHA" --title "Renderfacet $tag" --prerelease --notes-file "$RUNNER_TEMP/renderfacet-release.md"

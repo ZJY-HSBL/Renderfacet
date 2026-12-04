@@ -61,3 +61,11 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification: 8 changed/new JavaScript files parsed successfully; 7 independent policy cases (two new reorder, three layout, two style) executed in a JavaScript harness using actual test files. Parser-dependent suite and VS Code graphical host/browser tests not executed in this iteration.
 - Limits: adjacent earlier/later only, not pointer-based reorder or arbitrary Flex/Grid geometry, no cross-parent moves. Application-specific semantics cannot be inferred from CSS alone.
 - Next: verify dependency and host tests; build Component Atlas with safe insertion templates and then drag target selection.
+
+## 2026-12-04 — 009 | v0.7.0 | Release management migration
+- Goal: use GitHub Releases for completed development versions, retaining commit history and permanent development logs.
+- Work: Development release workflow, version/notes validator, release policy and contributor rules; no product behavior change.
+- Decision: immutable v0.x.y prereleases, tests required before publishing, separate read-only verification and contents-write publishing jobs; no automatic stable label or VSIX.
+- Verification: notes generator syntax parsed and version/log validation logic checked against repository data; GitHub Actions execution and release creation not yet verified.
+- Limits: connected GitHub tools cannot directly create/list releases; publication depends on Actions permissions and successful dependency-based tests. Historical versions remain in the log.
+- Next: check workflow status and address any failing tests before the next feature release.

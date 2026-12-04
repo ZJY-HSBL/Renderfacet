@@ -75,6 +75,10 @@ Try the demo's Explore button (explicit relative positioning), or the headline f
 
 In the demo, select a card in the Grid container and expand **Sibling order**. Choose Move earlier/later to inspect the proposed source order, then Apply reorder and confirm. Save to refresh. This swaps the exact adjacent HTML subtrees without changing CSS or positioning. The container must opt in via `data-renderfacet-reorder="true"`; all direct children need unique anchors. No temporary DOM reparenting or live drag sorting yet. See [Semantic Reordering](docs/semantic-reordering.md).
 
+## Releases
+
+[GitHub Releases](https://github.com/ZJY-HSBL/Renderfacet/releases) is the primary version distribution and milestone history. Completed development versions use immutable `v0.x.y` tags and prereleases. The release workflow runs syntax checks and Node tests before publishing source archives and release notes. It does not attach a VSIX or certify graphical host compatibility. See [release policy](docs/releases.md).
+
 ## Development history
 
 Every development iteration records its scope, implementation, verification, limitations and next steps in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md). See [AGENTS.md](AGENTS.md) for contributor and coding-agent rules.
