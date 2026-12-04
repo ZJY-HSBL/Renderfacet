@@ -5,7 +5,8 @@
   window.__renderfacetLensInstalled = true;
   let port, token, inspecting = false, selected = null, hovered = null, raf = 0, refresh = false;
   const overlays = new Set();
-  let temporary=null;
+  let temporary=null, gesture=null;
+  const handles=new Map();
   const styleTags=/^(main|section|article|header|footer|nav|aside|div|span|p|h[1-6]|a|button|label|li|ul|ol|strong|em|small|img|figure|figcaption)$/;
   function overlay(color) {
     const node = document.createElement('div');
@@ -17,6 +18,62 @@
     return node;
   }
   const hoverBox = overlay('#93c5fd'), selectionBox = overlay('#2563eb');
+  for(const axis of P.LAYOUT_AXES){
+    const h=document.createElement('div');
+    h.setAttribute('aria-hidden','true');h.setAttribute('data-renderfacet-overlay','');
+    h.title=axis==='left'?'Move horizontally':axis==='top'?'Move vertically':'Resize '+axis;
+    Object.assign(h.style,{position:'fixed',zIndex:'2147483647',display:'none',width:'12px',height:'12px',
+      boxSizing:'border-box',border:'2px solid #2563eb',background:'#fff',borderRadius:axis==='left'||axis==='top'?'50%':'2px',
+      cursor:axis==='left'?'ew-resize':axis==='top'?'ns-resize':axis==='width'?'ew-resize':'ns-resize',
+      pointerEvents:'auto',touchAction:'none',userSelect:'none'});
+    document.documentElement.appendChild(h);overlays.add(h);handles.set(axis,h);
+  }
+  function pixel(value){
+    const m=/^(-?(?:\d+(?:\.\d+)?|\.\d+))px$/.exec(value);
+    return m&&Number.isFinite(Number(m[1]))?Number(m[1]):null;
+  }
+  function layoutBases(el){
+    const result={};
+    if(!el||!canStyle(el)||!sourceAnchor(el)||!el.parentElement)return result;
+    // Axis deltas are viewport CSS pixels. Reject transformed/zoomed ancestry,
+    // vertical writing modes and layout contexts whose sizes are not independent.
+    for(let n=el;n;n=n.parentElement){
+      const s=getComputedStyle(n);
+      if(s.transform!=='none'||(s.translate&&s.translate!=='none')||
+         (s.rotate&&s.rotate!=='none')||(s.scale&&s.scale!=='none')||
+         (s.zoom&&s.zoom!=='1'&&s.zoom!=='normal')||
+         s.writingMode!=='horizontal-tb')return result;
+    }
+    const s=getComputedStyle(el), p=getComputedStyle(el.parentElement);
+    if(/flex|grid|table/.test(p.display)||p.display==='contents'||
+      !['block','inline-block','flow-root'].includes(s.display)||
+      !['static','relative'].includes(s.position)||s.direction!=='ltr')return result;
+    for(const a of ['width','height']){
+      const v=pixel(s[a]);if(v!==null&&v>=1&&v<=10000)result[a]=v;
+    }
+    // Offsets are allowed only when the source-side inline declaration already
+    // establishes relative positioning and the opposite side is auto.
+    if(s.position==='relative'&&el.style.position==='relative'){
+      for(const [a,opposite] of [['left','right'],['top','bottom']]){
+        const v=pixel(s[a]);
+        if(s[opposite]==='auto'&&v!==null&&Math.abs(v)<=10000)result[a]=v;
+      }
+    }
+    return result;
+  }
+  function paintHandles(el){
+    const axes=gesture?gesture.bases:layoutBases(el);
+    const r=el?.getBoundingClientRect();
+    const positions=r?{left:[r.left-6,r.top+r.height/2-6],top:[r.left+r.width/2-6,r.top-6],
+      width:[r.right-6,r.top+r.height/2-6],height:[r.left+r.width/2-6,r.bottom-6]}:{};
+    for(const [axis,h] of handles){
+      const pos=positions[axis];
+      if(!inspecting||!el?.isConnected||!pos||!Object.prototype.hasOwnProperty.call(axes,axis)){
+        h.style.display='none';continue;
+      }
+      Object.assign(h.style,{display:'block',left:pos[0]+'px',top:pos[1]+'px'});
+    }
+  }
   function paint(box,el) {
     if (!inspecting || !el || !el.isConnected) { box.style.display='none'; return; }
     const r=el.getBoundingClientRect();
@@ -50,6 +107,7 @@
     return temporary?.el===el&&el.getAttribute('style')===temporary.applied?temporary.before:el.getAttribute('style');
   }
   function resetStyle(){
+    gesture=null;
     if(!temporary)return;
     const t=temporary;temporary=null;
     // Never overwrite an app's concurrent style change.
@@ -72,6 +130,76 @@
     schedule(true);
     send('styleResult',{ok:true,message:'Temporary preview only. Apply to source or reset.'});
   }
+  function sameAnchor(a,b){
+    return !!a&&P.validAnchor(b)&&a.id===b.id&&a.tag===b.tag&&a.revision===b.revision;
+  }
+  function beginLayout(axis,snap,expected){
+    if(!inspecting||!selected||!P.LAYOUT_AXES.includes(axis)||![1,4,8,16].includes(snap))return null;
+    const a=sourceAnchor(selected);
+    if(!a||(expected&&!sameAnchor(a,expected.anchor)))return null;
+    resetStyle();
+    const el=selected,before=el.getAttribute('style'),bases=layoutBases(el);
+    if(expected&&expected.runtimeInline!==before)return null;
+    if(!Object.prototype.hasOwnProperty.call(bases,axis))return null;
+    return {el,anchor:a,before,bases,axis,snap,base:bases[axis],applied:before,proposal:null};
+  }
+  function updateLayout(g,delta){
+    if(!g.el.isConnected||selected!==g.el||!sameAnchor(sourceAnchor(g.el),g.anchor)||
+       g.el.getAttribute('style')!==g.applied){
+      resetStyle();return false;
+    }
+    const proposal=P.layoutProposal(g.axis,g.base,delta,g.snap);
+    if(!proposal){
+      if(g.el.getAttribute('style')!==g.before){
+        if(g.before===null)g.el.removeAttribute('style');else g.el.setAttribute('style',g.before);
+      }
+      temporary=null;g.applied=g.before;g.proposal=null;schedule(true);return true;
+    }
+    if(!CSS.supports(proposal.property,proposal.value))return false;
+    g.el.style.setProperty(proposal.property,proposal.value);
+    g.applied=g.el.getAttribute('style');g.proposal=proposal;
+    temporary={el:g.el,before:g.before,applied:g.applied};schedule(true);return true;
+  }
+  function emitLayout(g){
+    if(!g.proposal||selected!==g.el||g.el.getAttribute('style')!==g.applied)return;
+    send('layoutProposal',{anchor:g.anchor,runtimeInline:g.before,...g.proposal});
+  }
+  function nudge(payload){
+    const g=beginLayout(payload?.axis,payload?.snap,payload);
+    if(!g||typeof payload?.delta!=='number'||Math.abs(payload.delta)>1000||
+       !updateLayout(g,payload.delta)||!g.proposal){
+      send('styleResult',{ok:false,message:'Layout adjustment unavailable or unchanged.'});return;
+    }
+    emitLayout(g);
+  }
+  for(const [axis,h] of handles){
+    h.addEventListener('pointerdown',e=>{
+      if(e.button!==0||gesture)return;
+      const g=beginLayout(axis,e.shiftKey?8:1);
+      if(!g)return;
+      suppress(e);
+      g.pointer=e.pointerId;g.startX=e.clientX;g.startY=e.clientY;
+      gesture=g;
+      try{h.setPointerCapture(e.pointerId);}catch{resetStyle();return;}
+    });
+    h.addEventListener('lostpointercapture',e=>{if(gesture?.pointer===e.pointerId)resetStyle();});
+  }
+  window.addEventListener('pointermove',e=>{
+    const g=gesture;
+    if(!g||e.pointerId!==g.pointer)return;
+    suppress(e);
+    const delta=g.axis==='left'||g.axis==='width'?e.clientX-g.startX:e.clientY-g.startY;
+    if(!updateLayout(g,delta))resetStyle();
+  },true);
+  window.addEventListener('pointerup',e=>{
+    const g=gesture;
+    if(!g||e.pointerId!==g.pointer)return;
+    suppress(e);
+    const delta=g.axis==='left'||g.axis==='width'?e.clientX-g.startX:e.clientY-g.startY;
+    if(updateLayout(g,delta)){gesture=null;emitLayout(g);}
+    else resetStyle();
+  },true);
+  window.addEventListener('pointercancel',e=>{if(gesture?.pointer===e.pointerId)resetStyle();},true);
   function snapshot(el) {
     const ancestors=[], segments=[];
     let node=el;
@@ -85,7 +213,7 @@
     const r=el.getBoundingClientRect(), computed=getComputedStyle(el), styles={};
     for(const key of P.STYLE_KEYS) styles[key]=String(computed[key] || '').slice(0,4096);
     return {tag:(el.localName || 'element').slice(0,128),selector:segments.join(' > ').slice(0,1024),ancestors,
-      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el),editableText:sourceAnchor(el)?editableText(el):null,styleEditable:canStyle(el),inlineStyle:canStyle(el)?baseline(el):null};
+      rect:{x:r.x,y:r.y,width:r.width,height:r.height},styles,source:sourceAnchor(el),editableText:sourceAnchor(el)?editableText(el):null,styleEditable:canStyle(el),inlineStyle:canStyle(el)?baseline(el):null,layoutAxes:Object.keys(gesture?.el===el?gesture.bases:layoutBases(el))};
   }
   function send(type,payload) { if(port) port.postMessage(P.envelope(type,token,payload)); }
   function schedule(update=false) {
@@ -94,7 +222,7 @@
     raf=requestAnimationFrame(()=>{
       raf=0;
       if(selected && !selected.isConnected) { choose(null); send('cleared'); }
-      paint(hoverBox,hovered===selected?null:hovered); paint(selectionBox,selected);
+      paint(hoverBox,hovered===selected?null:hovered); paint(selectionBox,selected); paintHandles(selected);
       if(refresh && inspecting && selected) send('selection',snapshot(selected));
       refresh=false;
     });
@@ -114,7 +242,7 @@
     return el instanceof Element && !overlays.has(el)?el:null;
   }
   function suppress(e) { e.preventDefault(); e.stopImmediatePropagation(); }
-  window.addEventListener('pointermove',e=>{ if(inspecting){hovered=elementOf(e);schedule();} },true);
+  window.addEventListener('pointermove',e=>{ if(inspecting&&!gesture){hovered=elementOf(e);schedule();} },true);
   document.addEventListener('pointerleave',()=>{hovered=null;schedule();});
   // Best-effort event isolation; this does not sandbox application code.
   for(const name of ['pointerdown','pointerup','mousedown','mouseup','dblclick','contextmenu']) {
@@ -141,14 +269,15 @@
     port=e.ports[0]; token=m.token; inspecting=false; choose(null); hovered=null; schedule();
     port.onmessage=e=>{
       const m=e.data;
-      if(!P.matches(m,token,['setMode','clear','refresh','disconnect','tryStyle','resetStyle']))return;
+      if(!P.matches(m,token,['setMode','clear','refresh','disconnect','tryStyle','resetStyle','layoutNudge']))return;
       if(m.type==='setMode' && typeof m.payload?.inspecting==='boolean')setMode(m.payload.inspecting);
       else if(m.type==='clear')clear();
       else if(m.type==='refresh')schedule(true);
       else if(m.type==='tryStyle')tryStyle(m.payload);
+      else if(m.type==='layoutNudge')nudge(m.payload);
       else if(m.type==='resetStyle'){resetStyle();send('styleResult',{ok:true,message:'Temporary preview cleared.'});}
       else if(m.type==='disconnect'){setMode(false);port.close();port=undefined;token=undefined;}
     };
-    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model','source-anchor','style-preview']});
+    port.start(); send('ready',{capabilities:['inspect','computed-style','box-model','source-anchor','style-preview','layout-axes']});
   });
 })();

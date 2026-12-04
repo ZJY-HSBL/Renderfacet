@@ -7,7 +7,9 @@ const shorthand={
   'background-color':['background'], 'font-size':['font'], 'font-weight':['font'],
   'border-radius':['border-top-left-radius','border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius','border-start-start-radius','border-start-end-radius','border-end-start-radius','border-end-end-radius'],
   'gap':['row-gap','column-gap'],
-  'width':['inline-size','block-size'], 'height':['inline-size','block-size']
+  'width':['inline-size','block-size'], 'height':['inline-size','block-size'],
+  'left':['inset','inset-inline','inset-block','inset-inline-start','inset-inline-end','inset-block-start','inset-block-end','right'],
+  'top':['inset','inset-inline','inset-block','inset-inline-start','inset-inline-end','inset-block-start','inset-block-end','bottom']
 };
 function conflicting(property,name){
   if(name==='all'||(shorthand[property]||[]).includes(name))return true;
@@ -36,6 +38,8 @@ function inspectStyle(text,anchor,runtimeInline,property){
   const r=resolveHtmlNode(text,anchor);
   if(!r.ok)return r;
   const node=r.node,loc=node.sourceCodeLocation;
+  // Physical offsets require an explicitly relative source element, not a guessed cascade.
+  if(['left','top'].includes(property)&&!/(?:^|;)\s*position\s*:\s*relative\s*(?:;|$)/i.test(node.attrs.find(a=>a.name==='style')?.value||''))return {ok:false,reason:'unsupported-style'};
   if(!supported.has(node.tagName))return {ok:false,reason:'unsupported-style'};
   for(let n=node;n;n=n.parentNode){
     if(blocked.has(n.tagName)||n.nodeName==='#document-fragment'||n.attrs?.some(a=>a.name==='contenteditable'))return {ok:false,reason:'unsupported-style'};
@@ -56,6 +60,10 @@ function inspectStyle(text,anchor,runtimeInline,property){
   if(!match||match[2]!==attr.value)return {ok:false,reason:'unsupported-style'};
   const items=declarations(match[2]);
   if(!items)return {ok:false,reason:'unsupported-style'};
+  if(['left','top'].includes(property)){
+    const positions=items.filter(i=>i.name==='position');
+    if(positions.length!==1||positions[0].value.trim().toLowerCase()!=='relative')return {ok:false,reason:'style-conflict'};
+  }
   const found=items.filter(i=>i.name===property);
   if(found.length>1||items.some(i=>conflicting(property,i.name)))return {ok:false,reason:'style-conflict'};
   const start=a.startOffset+rawAttr.indexOf(match[1])+1;

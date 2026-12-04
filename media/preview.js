@@ -7,7 +7,8 @@ const saved=vscode.getState() || {};
 let device=['fluid','tablet','phone'].includes(saved.device)?saved.device:'fluid';
 let current='', port, token, timer, connected=false, inspecting=false;
 let anchor=null,boundLabel='',bindingRequest='',sourceRequest='',patchRequest='',runtimeText=null,serial=0,stale=false;
-let inlineStyle=null,styleEditable=false,styleCapability=false;
+let inlineStyle=null,styleEditable=false,styleCapability=false,layoutCapability=false,layoutAxes=[];
+const layoutButtons=Array.from(document.querySelectorAll('[data-axis]'));
 for(const property of P.EDITABLE_STYLES){const option=document.createElement('option');option.value=property;option.textContent=property;$('style-property').append(option);}
 const requestId=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
 function sourceControls(){
@@ -20,6 +21,7 @@ function sourceControls(){
   $('style-preview').disabled=!available||!valid;
   $('style-reset').disabled=!connected||!styleCapability||!inspecting;
   $('style-apply').disabled=!available||!valid||!boundLabel;
+  for(const button of layoutButtons)button.disabled=!available||!layoutCapability||!layoutAxes.includes(button.dataset.axis);
 }
 function selectDevice(value){
   device=value; stage.dataset.device=value;
@@ -31,7 +33,7 @@ function send(type,payload){if(port && connected)port.postMessage(P.envelope(typ
 function clearSelection(){
   $('selection').hidden=true; $('element').textContent=''; $('hierarchy').textContent='';
   $('bounds').textContent=''; $('styles').replaceChildren();
-  anchor=null;runtimeText=null;inlineStyle=null;styleEditable=false;sourceRequest='';$('style-value').value='';$('style-status').textContent='Select a supported element.';$('source-status').textContent='No versioned source anchor';sourceControls();
+  anchor=null;runtimeText=null;inlineStyle=null;styleEditable=false;layoutAxes=[];$('layout-status').textContent='Select a supported element.';sourceRequest='';$('style-value').value='';$('style-status').textContent='Select a supported element.';$('source-status').textContent='No versioned source anchor';sourceControls();
 }
 function setControls(){
   $('inspect').disabled=!connected;
@@ -44,7 +46,7 @@ function setControls(){
 function resetBridge(){
   clearTimeout(timer);
   if(port){send('disconnect');port.close();}
-  port=undefined;token=undefined;connected=false;inspecting=false;styleCapability=false;
+  port=undefined;token=undefined;connected=false;inspecting=false;styleCapability=false;layoutCapability=false;
   clearSelection();setControls();
 }
 function display(s){
@@ -53,6 +55,8 @@ function display(s){
   runtimeText=typeof s.editableText==='string'?s.editableText:null;
   inlineStyle=typeof s.inlineStyle==='string'?s.inlineStyle:null;
   styleEditable=s.styleEditable===true&&Object.prototype.hasOwnProperty.call(s,'inlineStyle');
+  layoutAxes=P.validLayoutAxes(s.layoutAxes)?s.layoutAxes:[];
+  $('layout-status').textContent=layoutAxes.length?'Available: '+layoutAxes.join(', ')+' · drag handles or use one-step buttons. Shift-drag snaps to 8 px.':'No independent layout axes. Flex/Grid or other complex layouts require semantic editing.';
   if(JSON.stringify(next)!==JSON.stringify(anchor)){
     anchor=next;sourceRequest='';$('style-value').value='';$('style-status').textContent='Enter a simple CSS value.';
     $('source-status').textContent=anchor?'Anchor: '+anchor.id:'No unique versioned source anchor';
@@ -77,13 +81,22 @@ function connect(){
   const channel=new MessageChannel();port=channel.port1;
   const active=port;
   port.onmessage=e=>{
-    if(port!==active || !P.matches(e.data,token,['ready','selection','cleared','mode','styleResult']))return;
+    if(port!==active || !P.matches(e.data,token,['ready','selection','cleared','mode','styleResult','layoutProposal']))return;
     const m=e.data;
     if(m.type==='ready'){
-      clearTimeout(timer);connected=true;styleCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('style-preview');setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
+      clearTimeout(timer);connected=true;styleCapability=Array.isArray(m.payload?.capabilities)&&m.payload.capabilities.includes('style-preview');layoutCapability=styleCapability&&m.payload.capabilities.includes('layout-axes');setControls();status.textContent='Runtime Lens connected · select Inspect to examine elements.';
     }else if(connected && m.type==='selection' && inspecting)display(m.payload);
     else if(connected && m.type==='cleared')clearSelection();
     else if(connected && m.type==='styleResult' && typeof m.payload?.message==='string')$('style-status').textContent=m.payload.message.slice(0,300);
+    else if(connected && inspecting && layoutCapability && m.type==='layoutProposal'){
+      const p=m.payload;
+      if(anchor&&P.validAnchor(p?.anchor)&&anchor.id===p.anchor.id&&anchor.tag===p.anchor.tag&&anchor.revision===p.anchor.revision&&
+         p.runtimeInline===inlineStyle&&P.LAYOUT_AXES.includes(p.property)&&P.normalizeStyle(p.property,p.value)!==null&&!patchRequest&&!stale){
+        $('style-property').value=p.property;$('style-value').value=p.value;
+        $('style-editor').open=true;$('style-status').textContent='Layout proposal: '+p.property+': '+p.value+' · Apply to source or Reset.';
+        sourceControls();
+      }
+    }
     else if(connected && m.type==='mode' && typeof m.payload?.inspecting==='boolean'){
       inspecting=m.payload.inspecting;setControls();if(!inspecting)clearSelection();
     }
@@ -124,6 +137,11 @@ $('style-apply').addEventListener('click',()=>{
   const payload=stylePayload();send('resetStyle');
   patchRequest=requestId();sourceControls();
   vscode.postMessage({type:'editStyle',requestId:patchRequest,...payload});
+});
+for(const button of layoutButtons)button.addEventListener('click',()=>{
+  if(button.disabled)return;
+  const snap=Number($('layout-step').value);
+  send('layoutNudge',{anchor,runtimeInline:inlineStyle,axis:button.dataset.axis,snap,delta:Number(button.dataset.sign)*snap});
 });
 devices.forEach(b=>b.addEventListener('click',()=>selectDevice(b.dataset.device)));
 window.addEventListener('message',e=>{

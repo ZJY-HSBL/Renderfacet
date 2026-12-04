@@ -10,7 +10,7 @@
 
 A source-first visual development layer for VS Code. Renderfacet aims to connect a running frontend with its source code, without replacing the editor or locking projects into a proprietary page format.
 
-> Development preview — v0.5.0. Live preview, Runtime Lens, HTML source navigation, static text editing and guarded inline CSS editing with temporary runtime preview. Drag-and-drop and agent tools are not implemented yet.
+> Development preview — v0.6.0. Adds constrained layout handles, directional nudges and resize proposals to the existing HTML preview and source editing workflow. Semantic Flex/Grid reordering, component insertion and agent tools remain planned.
 
 ## Run from source
 
@@ -64,6 +64,12 @@ Only single-line literal text in explicitly marked supported HTML elements is ed
 Select a marked HTML element, expand **Edit inline style**, choose a property and enter a literal value (e.g. `#2563eb`, `24px`, `80%`). **Try** temporarily changes the rendered element; **Reset** restores the baseline if the app has not independently changed the inline style. **Apply to source** requires a bound source file and native confirmation. Save the file to refresh.
 
 Supported properties include foreground/background color, width/height, font size/weight, corner radius, gap and individual margin/padding sides. Existing complex declarations, shorthand conflicts and runtime/source mismatch are rejected. Inline overrides may differ from stylesheet cascade; inspect the resulting computed style. No external stylesheet or Tailwind class editing yet. See [Style Engine](docs/style-engine.md).
+
+## Layout Intelligence — directional adjustment
+
+Select an instrumented element in Inspect mode. Square handles at the right/bottom adjust width/height; circular handles at the left/top move an explicitly relative element along one axis. Drag a handle or use the buttons under **Layout adjustments**. Hold Shift during a drag to snap the delta to 8 px. Each gesture produces one temporary CSS proposal; review it in Edit inline style and choose Apply to source, then save. Reset or change selection to discard the temporary effect. Each new gesture replaces the previous uncommitted proposal rather than accumulating multiple properties.
+
+Try the demo's Explore button (explicit relative positioning), or the headline for resize. Flex/Grid children, transformed ancestry and other ambiguous contexts are intentionally excluded. This is a constrained single-axis layout editor, not general drag-and-drop or framework-aware reordering. See [Layout Intelligence](docs/layout-intelligence.md).
 
 ## Development history
 

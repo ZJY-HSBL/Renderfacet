@@ -20,7 +20,7 @@ Initial HTML implementation: explicit unique runtime anchors, user-bound HTML so
 
 ## Phase 3 — Layout Intelligence and Component Atlas
 
-Support semantic reorder and insertion in flex/grid containers; absolute positioning only when selected explicitly. Build a registry from known component manifests and static exports. Preview proposed modifications before committing them.
+Initial constrained layout editing: one-axis position/size handles and nudge controls produce reversible CSS previews and proposals. Relative positioning must already exist for offset patches. See [Layout Intelligence](layout-intelligence.md). Semantic reorder and insertion in flex/grid containers remain planned; absolute positioning only when selected explicitly. Build a registry from known component manifests and static exports. Preview proposed modifications before committing them.
 
 ## Phase 4 — Agent Protocol
 

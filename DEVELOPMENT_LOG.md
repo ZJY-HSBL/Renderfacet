@@ -45,3 +45,11 @@ Chronological record. Earlier entries are reconstructed from repository commits 
 - Verification: 8 changed/new JavaScript files parsed successfully; 2 independent style-policy test cases executed in a JavaScript harness using the actual test file and shared policy. Full npm suite not run (GitHub DNS unavailable and parse5 not installed locally); VS Code host and browser execution unverified.
 - Limits: inline CSS only; no external CSS/Tailwind mutation, general CSS parsing, drag/resize or React adapter; runtime preview restoration is best effort.
 - Next: execute full tests and verify extension-host flow, then implement semantic directional adjustment and resize using validated style operations.
+
+## 2026-12-04 — 007 | v0.6.0 | Layout Intelligence — constrained gestures
+- Goal: real pointer-driven directional adjustment and single-axis resize using existing source transactions.
+- Work: shared axis/delta/snap policy; runtime overlay handles, pointer capture and temporary preview; one-step controls; layout proposal messaging; source-side relative-position and inset conflict checks; demo target; three layout policy tests and two source integration tests; updated documentation.
+- Decision: no automatic absolute positioning. Support width/height only in simple block contexts and left/top only with existing explicit relative positioning. One temporary property per gesture; Shift-drag snaps to 8 px.
+- Verification: 7 changed/new JavaScript files parsed successfully. 5 independent test cases (three new layout-policy plus two prior style-policy) executed using the actual test files and shared protocol in a JavaScript harness. Local Node v22.16.0 available, GitHub DNS lookup failed and parse5 was not installed; full dependency-based suite and VS Code host/browser tests not run.
+- Limits: no semantic Flex/Grid reorder, multi-axis commits, responsive unit preservation or general component drag/drop. Runtime preview and pointer capture need manual verification.
+- Next: test the host and dependency suite; develop semantic sibling reorder and then component insertion, retaining revision checks.

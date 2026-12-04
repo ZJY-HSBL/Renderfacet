@@ -6,7 +6,7 @@
   'use strict';
   const VERSION = 1;
   const STYLE_KEYS = Object.freeze(['display','position','width','height','marginTop','marginRight','marginBottom','marginLeft','paddingTop','paddingRight','paddingBottom','paddingLeft','gap','flexDirection','justifyContent','alignItems','gridTemplateColumns','fontSize','fontWeight','lineHeight','color','backgroundColor','borderRadius']);
-  const EDITABLE_STYLES=Object.freeze(['color','background-color','font-size','font-weight','width','height','border-radius','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','gap']);
+  const EDITABLE_STYLES=Object.freeze(['color','background-color','font-size','font-weight','width','height','border-radius','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','gap','left','top']);
   function normalizeStyle(property,value){
     if(!EDITABLE_STYLES.includes(property)||typeof value!=='string'||value.length>64)return null;
     const v=value.trim().toLowerCase();
@@ -19,8 +19,27 @@
     if(!match)return null;
     const number=Number(match[1]);
     if(!Number.isFinite(number)||Math.abs(number)>10000||(!match[2]&&number!==0)||
-      (number<0&&!property.startsWith('margin-'))||(property==='font-size'&&number<=0))return null;
+      (number<0&&!property.startsWith('margin-')&&property!=='left'&&property!=='top')||(property==='font-size'&&number<=0))return null;
     return number===0&&!match[2]?'0':v;
+  }
+  const LAYOUT_AXES=Object.freeze(['left','top','width','height']);
+  // A gesture edits one physical CSS property; it never changes positioning mode.
+  function layoutProposal(axis,base,delta,snap=1){
+    if(!LAYOUT_AXES.includes(axis)||typeof base!=='number'||!Number.isFinite(base)||
+       typeof delta!=='number'||!Number.isFinite(delta)||Math.abs(delta)>10000||
+       ![1,4,8,16].includes(snap))return null;
+    const moved=Math.round(delta/snap)*snap;
+    if(!moved)return null;
+    let value=Math.round((base+moved)*1000)/1000;
+    if(axis==='width'||axis==='height')value=Math.max(1,value);
+    value=Math.max(-10000,Math.min(10000,value));
+    if(value===base)return null;
+    const normalized=normalizeStyle(axis,String(value)+'px');
+    return normalized===null?null:{property:axis,value:normalized};
+  }
+  function validLayoutAxes(axes){
+    return Array.isArray(axes)&&axes.length<=LAYOUT_AXES.length&&
+      new Set(axes).size===axes.length&&axes.every(a=>LAYOUT_AXES.includes(a));
   }
   function validToken(t) { return typeof t === 'string' && /^[a-f0-9]{32}$/.test(t); }
   function isEditorOrigin(origin, ownOrigin) {
@@ -45,8 +64,8 @@
       Array.isArray(s.ancestors) && s.ancestors.length <= 24 &&
       s.ancestors.every(v=>typeof v === 'string' && v.length <= 256) &&
       !!s.rect && ['x','y','width','height'].every(k=>Number.isFinite(s.rect[k])) &&
-      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && (s.editableText == null || (typeof s.editableText === 'string' && s.editableText.length <= 1000)) && (s.inlineStyle == null || (typeof s.inlineStyle === 'string' && s.inlineStyle.length <= 8192)) && (s.styleEditable == null || typeof s.styleEditable === 'boolean') && !!s.styles &&
+      s.rect.width >= 0 && s.rect.height >= 0 && (s.source == null || validAnchor(s.source)) && (s.editableText == null || (typeof s.editableText === 'string' && s.editableText.length <= 1000)) && (s.inlineStyle == null || (typeof s.inlineStyle === 'string' && s.inlineStyle.length <= 8192)) && (s.styleEditable == null || typeof s.styleEditable === 'boolean') && (s.layoutAxes == null || validLayoutAxes(s.layoutAxes)) && !!s.styles &&
       STYLE_KEYS.every(k=>typeof s.styles[k] === 'string' && s.styles[k].length <= 4096);
   }
-  return Object.freeze({VERSION,STYLE_KEYS,EDITABLE_STYLES,normalizeStyle,validToken,isEditorOrigin,envelope,matches,validAnchor,validSnapshot});
+  return Object.freeze({VERSION,STYLE_KEYS,EDITABLE_STYLES,normalizeStyle,LAYOUT_AXES,layoutProposal,validLayoutAxes,validToken,isEditorOrigin,envelope,matches,validAnchor,validSnapshot});
 });
